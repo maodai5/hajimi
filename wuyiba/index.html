@@ -1,0 +1,1299 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<script async src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-analytics@latest/lib/analytics.global.js"></script>
+<title>吴一把</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; }
+  body {
+    background: #1c1c1c;
+    color: #fff;
+    font-family: "PingFang SC", "Microsoft YaHei", sans-serif;
+    display: flex; justify-content: center;
+    user-select: none;
+  }
+  #app {
+    width: 100%; max-width: 480px;
+    height: 100vh; height: 100dvh;   /* 跟随手机可视区高度，浏览器工具栏收起/展开时自适应 */
+    background: #262626;
+    display: flex; flex-direction: column;
+    padding: clamp(8px, 1.4vh, 14px) clamp(10px, 3vw, 16px) 6px;
+    position: relative;
+    overflow: hidden;
+  }
+  h1 {
+    font-family: "KaiTi", "STKaiti", "楷体", serif;
+    font-weight: normal; font-size: clamp(18px, 5vw, 26px); letter-spacing: 2px;
+    margin-bottom: clamp(4px, 1vh, 12px);
+  }
+
+  /* ===== 顶部血条（经典双人用） ===== */
+  #topbar { text-align: center; }
+  #toplabels { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 6px; padding: 0 4px; }
+  #toplabels .side { font-family: "KaiTi", "楷体", serif; font-size: clamp(13px, 3.8vw, 16px); color: #ddd; }
+  #timer { font-size: clamp(16px, 5vw, 22px); font-weight: bold; font-variant-numeric: tabular-nums; }
+  #timer.hurry { color: #ff5a4e; animation: blink .5s infinite; }
+  @keyframes blink { 50% { opacity: .35; } }
+  #hpbar {
+    height: 16px; border-radius: 8px; overflow: hidden;
+    background: #3a3a3a; position: relative;
+  }
+  #hpL { background: #f2f2f2; width: 100%; transition: width .5s ease; position: absolute; left: 0; top: 0; bottom: 0; }
+  #hpR { background: #8a8a8a; width: 100%; transition: width .5s ease; position: absolute; right: 0; top: 0; bottom: 0; }
+  #hpSlash {
+    position: absolute; left: 50%; top: -3px; transform: translateX(-50%) rotate(20deg);
+    width: 3px; height: 22px; background: #262626; z-index: 2;
+  }
+
+  /* ===== 状态文字 ===== */
+  #status {
+    text-align: center; font-family: "KaiTi", "楷体", serif;
+    font-size: clamp(14px, 4vw, 20px); margin: clamp(4px, 1vh, 12px) 0 2px;
+    min-height: 1.5em; line-height: 1.35;
+  }
+
+  /* ===== 舞台（经典双人） ===== */
+  #stage {
+    flex: 1 1 0; position: relative; min-height: 0;
+    display: flex; align-items: flex-end; justify-content: space-between;
+    padding: 0 6px 4px;
+  }
+  .cat-wrap { width: 45%; position: relative; }
+  .cat-wrap svg { width: 100%; height: auto; max-height: 30vh; display: block; }
+  #dots {
+    position: absolute; left: 50%; top: 40%; transform: translateX(-50%);
+    font-size: 30px; letter-spacing: 6px; color: #ccc; font-weight: bold;
+  }
+
+  /* ===== 舞台（多人网格） ===== */
+  #mstage { flex: 1 1 0; display: none; grid-template-columns: 1fr 1fr; gap: 4px 8px; align-content: end; align-items: end; padding: 0 2px 2px; min-height: 0; }
+  .mcat { position: relative; padding: 4px 2px 0; border-radius: 10px; transition: box-shadow .2s, opacity .3s; min-height: 0; }
+  .mcat svg { width: 100%; height: auto; max-height: 17vh; display: block; }
+  .m-head { display: flex; justify-content: space-between; align-items: baseline; padding: 0 2px 2px; }
+  .m-name { font-size: 13px; color: #ccc; font-family: "KaiTi", "楷体", serif; }
+  .m-role { font-size: 11px; color: #ffcf70; border: 1px solid #ffb020; border-radius: 8px; padding: 0 6px; }
+  .m-hpwrap { display: flex; align-items: center; gap: 4px; margin-bottom: 2px; }
+  .m-hpbar { flex: 1; height: 8px; background: #3a3a3a; border-radius: 4px; overflow: hidden; }
+  .m-hp { height: 100%; width: 100%; background: #f2f2f2; transition: width .4s ease; }
+  .m-hpnum { font-size: 10px; color: #aaa; font-variant-numeric: tabular-nums; }
+  .mcat.active { box-shadow: 0 0 0 2px #ffb020, 0 0 14px rgba(255,176,32,.4); }
+  .mcat.targetable { cursor: pointer; box-shadow: 0 0 0 2px #7cff6b; animation: tgtPulse 1s infinite; }
+  @keyframes tgtPulse { 50% { box-shadow: 0 0 0 2px #7cff6b, 0 0 16px rgba(124,255,107,.5); } }
+  .mcat.dead { opacity: .3; filter: grayscale(1); }
+
+  .lungeL { animation: lungeL .55s ease-in-out; }
+  @keyframes lungeL {
+    0% { transform: translateX(0); }
+    45% { transform: translateX(110px) scale(1.06) rotate(-4deg); }
+    100% { transform: translateX(0); }
+  }
+  .lungeR { animation: lungeR .55s ease-in-out; }
+  @keyframes lungeR {
+    0% { transform: translateX(0); }
+    45% { transform: translateX(-110px) scale(1.06) rotate(4deg); }
+    100% { transform: translateX(0); }
+  }
+  .puff { animation: puff .85s ease-out; }
+  @keyframes puff {
+    0% { transform: scale(1); }
+    30% { transform: scale(1.2) translateY(-4px); }
+    55% { transform: scale(1.14); }
+    100% { transform: scale(1); }
+  }
+  .happy { animation: happy .8s ease-in-out; }
+  @keyframes happy {
+    0%, 100% { transform: translateY(0) rotate(0); }
+    25% { transform: translateY(-10px) rotate(-3deg); }
+    50% { transform: translateY(0) rotate(3deg); }
+    75% { transform: translateY(-6px) rotate(-2deg); }
+  }
+  .hurt { animation: hurt .5s linear; }
+  @keyframes hurt {
+    0%, 100% { transform: translateX(0); filter: none; }
+    15% { transform: translateX(-12px); filter: brightness(1.6); }
+    35% { transform: translateX(10px); filter: brightness(1.6); }
+    55% { transform: translateX(-7px); }
+    75% { transform: translateX(5px); }
+  }
+  .doze { animation: doze 1.2s ease-in-out infinite; }
+  @keyframes doze { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(3px) rotate(1.5deg); } }
+
+  /* 气泡 */
+  .bubble {
+    position: absolute; top: -14px; left: 50%; transform: translateX(-50%) scale(.6);
+    background: #fff; color: #222; padding: 2px 10px; border-radius: 12px;
+    font-family: "KaiTi", "楷体", serif; font-size: clamp(12px, 3.6vw, 16px); font-weight: bold;
+    white-space: nowrap; opacity: 0; transition: all .18s ease-out; z-index: 5;
+  }
+  .bubble::after {
+    content: ""; position: absolute; left: 50%; bottom: -6px; transform: translateX(-50%);
+    border: 6px solid transparent; border-top-color: #fff; border-bottom: 0;
+  }
+  .bubble.show { opacity: 1; transform: translateX(-50%) scale(1); }
+
+  /* 持有技能牌 */
+  .card-chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; min-height: 18px; }
+  .chip {
+    font-size: 11px; padding: 2px 8px; border-radius: 10px;
+    background: #3d3d3d; border: 1px solid #ffb020; color: #ffcf70;
+    white-space: nowrap;
+  }
+
+  /* 气势条 */
+  .qibar-box { margin-top: 5px; }
+  .qibar-box .qi-label { font-size: 12px; color: #bbb; margin-bottom: 3px; display: flex; justify-content: space-between; }
+  .qibar { height: 9px; background: #3a3a3a; border-radius: 5px; overflow: hidden; }
+  .qi-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #ffb020, #ff5a2e); transition: width .45s ease; border-radius: 5px; }
+
+  /* 飘字 */
+  .float-dmg {
+    position: absolute; font-size: 28px; font-weight: bold; color: #ff5a4e;
+    text-shadow: 0 2px 6px rgba(0,0,0,.6); pointer-events: none; z-index: 6;
+    animation: floatUp 1.1s ease-out forwards;
+  }
+  .float-dmg.qi { color: #ffb020; font-size: 20px; }
+  .float-dmg.heal { color: #7cff6b; font-size: 20px; }
+  @keyframes floatUp {
+    0% { opacity: 0; transform: translateY(6px) scale(.7); }
+    20% { opacity: 1; transform: translateY(-6px) scale(1.15); }
+    100% { opacity: 0; transform: translateY(-58px) scale(1); }
+  }
+
+  /* ===== 出招按钮 ===== */
+  #tip { text-align: center; font-family: "KaiTi", "楷体", serif; color: #ccc; font-size: clamp(12px, 3.6vw, 15px); margin-bottom: clamp(5px, 1vh, 10px); min-height: 1.3em; }
+  #actions { display: flex; gap: 10px; }
+  #actions button {
+    flex: 1; padding: clamp(8px, 1.7vh, 14px) 0; font-size: clamp(15px, 4.3vw, 18px); font-family: "KaiTi", "楷体", serif;
+    background: #262626; color: #fff; border: 2px solid #f2f2f2; border-radius: 14px;
+    cursor: pointer; transition: transform .08s, background .15s;
+    box-shadow: 2px 3px 0 #f2f2f2;
+  }
+  #actions button:active { transform: translate(2px, 3px); box-shadow: none; background: #333; }
+  #actions button:disabled { opacity: .35; cursor: default; box-shadow: 2px 3px 0 #555; border-color: #555; }
+
+  #footer { display: flex; justify-content: center; gap: 26px; margin-top: clamp(5px, 1.2vh, 12px); font-size: clamp(12px, 3.4vw, 14px); color: #aaa; }
+  #footer span { cursor: pointer; }
+  #footer span:hover { color: #fff; }
+
+  /* ===== 遮罩 ===== */
+  #overlay {
+    position: absolute; inset: 0; background: rgba(20,20,20,.94); z-index: 20;
+    display: none; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center; padding: 20px;
+  }
+  #overlay.show { display: flex; }
+  #ovTitle { font-family: "KaiTi", "楷体", serif; font-size: 26px; margin-bottom: 12px; }
+  #ovSub { color: #bbb; font-size: 15px; margin-bottom: 18px; line-height: 1.8; }
+  #ovCode { font-size: 40px; letter-spacing: 10px; color: #ffb020; font-weight: bold; margin: 4px 0 10px; }
+  .ovBtn {
+    padding: 12px 34px; font-size: 18px; font-family: "KaiTi", "楷体", serif;
+    background: #f2f2f2; color: #222; border: none; border-radius: 14px; cursor: pointer;
+    margin-top: 6px;
+  }
+  .ovBtn:active { transform: scale(.96); }
+  .ovBtn:disabled { opacity: .4; }
+  .ovBtnRow { display: flex; gap: 12px; }
+  .join-row { display: flex; gap: 10px; margin-top: 14px; }
+  .join-row input {
+    width: 130px; padding: 12px 14px; font-size: 20px; text-align: center;
+    letter-spacing: 6px; background: #333; border: 2px solid #666; border-radius: 12px;
+    color: #fff; outline: none;
+  }
+  .join-row input:focus { border-color: #f2f2f2; }
+  .join-row button {
+    padding: 12px 26px; font-size: 18px; font-family: "KaiTi", "楷体", serif;
+    background: #f2f2f2; color: #222; border: none; border-radius: 12px; cursor: pointer;
+  }
+  #menuMsg { color: #ff8a7a; font-size: 14px; margin-top: 12px; min-height: 20px; }
+
+  /* ===== 大厅座位 ===== */
+  #seatList { display: none; margin: 10px 0 4px; font-size: 15px; line-height: 1.9; color: #ddd; }
+  #seatList .stitle { color: #ffb020; font-family: "KaiTi", "楷体", serif; font-size: 17px; margin-bottom: 4px; }
+
+  /* ===== 响应面板 ===== */
+  #respUI { width: 100%; display: none; flex-direction: column; align-items: center; }
+  #respTimer { font-size: 20px; font-weight: bold; margin-bottom: 8px; }
+
+  /* ===== 选牌面板 ===== */
+  #pickUI { width: 100%; display: none; flex-direction: column; align-items: center; }
+  #pickTimer { font-size: 20px; font-weight: bold; margin-bottom: 12px; font-variant-numeric: tabular-nums; }
+  #pickCards { display: flex; gap: 10px; width: 100%; justify-content: center; flex-wrap: wrap; }
+  .pick-card {
+    width: 30%; min-width: 104px; max-width: 160px;
+    background: #303030; border: 2px solid #ffb020; border-radius: 12px;
+    padding: clamp(8px, 1.5vh, 12px) 10px; cursor: pointer; text-align: center;
+    transition: transform .1s, background .15s;
+  }
+  .pick-card:hover { background: #3a3a3a; transform: translateY(-4px); }
+  .pick-card.taken { opacity: .4; pointer-events: none; }
+  .pick-card .pc-type { font-size: 11px; color: #bbb; }
+  .pick-card.t-harass .pc-type { color: #ff8a7a; }
+  .pick-card .pc-name { font-family: "KaiTi", "楷体", serif; font-size: 17px; margin: 4px 0; }
+  .pick-card.t-harass .pc-name { color: #ff8a7a; }
+  .pick-card.t-fun .pc-name { color: #ffcf70; }
+  .pick-card .pc-desc { font-size: 12px; color: #ccc; line-height: 1.55; }
+  .pick-card.arch-match { border-color: #7cff6b; box-shadow: 0 0 10px rgba(124,255,107,.45); position: relative; }
+  .pick-card.arch-match::after {
+    content: '流派'; position: absolute; top: -9px; right: -6px;
+    font-size: 10px; background: #7cff6b; color: #1c1c1c;
+    padding: 1px 7px; border-radius: 9px;
+  }
+  #refreshBtn {
+    margin-top: 14px; padding: 10px 30px; font-size: 16px; font-family: "KaiTi", "楷体", serif;
+    background: #262626; color: #fff; border: 2px solid #f2f2f2; border-radius: 12px; cursor: pointer;
+    box-shadow: 2px 2px 0 #f2f2f2;
+  }
+  #refreshBtn:disabled { opacity: .35; box-shadow: 2px 2px 0 #555; border-color: #555; }
+  #pickMsg { color: #bbb; font-size: 14px; margin-top: 12px; min-height: 20px; }
+
+  /* ===== 流派图鉴 ===== */
+  #guideUI { width: 100%; display: none; flex-direction: column; text-align: left; }
+  #guideList { max-height: 56vh; overflow-y: auto; padding-right: 4px; }
+  .guide-item { background: #303030; border: 1px solid #4a4a4a; border-radius: 12px; padding: 12px 14px; margin-bottom: 10px; }
+  .guide-item h3 { font-family: "KaiTi", "楷体", serif; font-size: 17px; margin-bottom: 4px; color: #ffcf70; }
+  .guide-item h3 em { font-style: normal; font-size: 12px; color: #999; margin-left: 8px; }
+  .guide-item p { font-size: 13px; color: #ccc; line-height: 1.7; }
+  .guide-item .g-cards { display: flex; flex-wrap: wrap; gap: 4px; margin: 6px 0; }
+  .guide-item .g-cards span { font-size: 11px; padding: 2px 8px; border-radius: 10px; background: #3d3d3d; border: 1px solid #ffb020; color: #ffcf70; white-space: nowrap; }
+  .guide-item .g-foe { font-size: 12px; color: #ff8a7a; }
+  .guide-item.selected { border-color: #ffb020; background: #3a3226; }
+  .arch-pick {
+    margin-top: 8px; padding: 6px 14px; font-size: 13px;
+    background: #262626; color: #fff; border: 1px solid #f2f2f2; border-radius: 10px;
+    cursor: pointer; font-family: "KaiTi", "楷体", serif;
+  }
+  .guide-item.selected .arch-pick { background: #ffb020; color: #222; border-color: #ffb020; font-weight: bold; }
+  #guideBack { margin-top: 12px; }
+
+  /* ===== 矮屏手机压缩档（可视高度 < 640px 时进一步收紧） ===== */
+  @media (max-height: 640px) {
+    .mcat svg { max-height: 14vh; }
+    .cat-wrap svg { max-height: 26vh; }
+    .chip { font-size: 10px; padding: 1px 6px; }
+    .card-chips { min-height: 15px; margin-top: 2px; gap: 3px; }
+    .qibar-box { margin-top: 3px; }
+    .qibar { height: 7px; }
+    .qibar-box .qi-label { font-size: 10px; margin-bottom: 2px; }
+    .m-head { padding: 0 2px 1px; }
+    .m-name { font-size: 11px; }
+    .m-role { font-size: 10px; padding: 0 4px; }
+    .m-hpwrap { margin-bottom: 1px; }
+    .m-hpbar { height: 6px; }
+    .m-hpnum { font-size: 9px; }
+    #actions { gap: 8px; }
+    #overlay { padding: 12px; }
+    #ovSub { font-size: 13px; margin-bottom: 12px; }
+    .ovBtn { padding: 10px 26px; font-size: 16px; }
+    .join-row input { width: 110px; padding: 10px 12px; font-size: 18px; }
+    .join-row button { padding: 10px 20px; font-size: 16px; }
+    #ovCode { font-size: 34px; letter-spacing: 8px; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <h1>吴一把</h1>
+
+  <div id="topbar">
+    <div id="toplabels">
+      <span class="side" id="labL">我方</span>
+      <span id="timer">--</span>
+      <span class="side" id="labR">对手</span>
+    </div>
+    <div id="hpbar">
+      <div id="hpL"></div>
+      <div id="hpSlash"></div>
+      <div id="hpR"></div>
+    </div>
+  </div>
+
+  <div id="status">先创建房间，喊好友进来</div>
+
+  <div id="stage">
+    <div class="cat-wrap" id="wrapL">
+      <div class="bubble" id="bubbleL"></div>
+      <svg viewBox="0 0 240 200" fill="none" stroke="#f2f2f2" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M32 156 C 12 148, 10 122, 30 118"/>
+        <path d="M46 160 C 40 120, 66 90, 118 90 C 170 90, 196 120, 190 160 C 188 174, 160 180, 118 180 C 76 180, 48 174, 46 160 Z"/>
+        <path d="M70 104 L 58 60 L 102 84 Z" fill="#262626"/>
+        <path d="M166 104 L 178 60 L 134 84 Z" fill="#262626"/>
+        <path d="M84 122 L 102 128 L 84 134"/>
+        <path d="M152 122 L 134 128 L 152 134"/>
+        <path d="M100 150 Q 107 144 114 150 Q 121 144 128 150"/>
+        <path d="M90 179 Q 98 171 106 179"/>
+        <path d="M130 179 Q 138 171 146 179"/>
+        <path d="M36 188 L 200 188"/>
+      </svg>
+      <div class="card-chips" id="chipsL"></div>
+      <div class="qibar-box">
+        <div class="qi-label"><span>气势</span><span id="qiNumL">0</span></div>
+        <div class="qibar"><div class="qi-fill" id="qiL"></div></div>
+      </div>
+    </div>
+
+    <div id="dots">···</div>
+
+    <div class="cat-wrap" id="wrapR">
+      <div class="bubble" id="bubbleR"></div>
+      <svg viewBox="0 0 240 200" fill="none" stroke="#f2f2f2" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M208 158 C 228 150, 230 126, 210 122"/>
+        <path d="M50 162 C 44 122, 70 92, 120 92 C 170 92, 196 122, 190 162 C 188 176, 160 182, 120 182 C 80 182, 52 176, 50 162 Z"/>
+        <path d="M76 106 L 60 50 L 108 82 Z" fill="#262626"/>
+        <path d="M164 106 L 180 50 L 132 82 Z" fill="#262626"/>
+        <path d="M102 102 Q 120 97 138 102"/>
+        <path d="M104 108 Q 120 103 136 108"/>
+        <circle cx="88" cy="126" r="13"/>
+        <circle cx="152" cy="126" r="13"/>
+        <circle cx="91" cy="124" r="5" fill="#f2f2f2" stroke="none"/>
+        <circle cx="155" cy="124" r="5" fill="#f2f2f2" stroke="none"/>
+        <path d="M106 154 Q 120 166 134 154"/>
+        <path d="M92 181 Q 100 173 108 181"/>
+        <path d="M132 181 Q 140 173 148 181"/>
+        <path d="M40 190 L 200 190"/>
+      </svg>
+      <div class="card-chips" id="chipsR"></div>
+      <div class="qibar-box">
+        <div class="qi-label"><span>气势</span><span id="qiNumR">0</span></div>
+        <div class="qibar"><div class="qi-fill" id="qiR"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="mstage"></div>
+
+  <div id="tip"></div>
+  <div id="actions">
+    <button id="btnAtk">攻击！</button>
+    <button id="btnHiss">哈气</button>
+    <button id="btnDodge">闪避</button>
+  </div>
+  <div id="footer">
+    <span id="sndToggle">音效已开</span>
+    <span id="restart">重新吵架</span>
+  </div>
+
+  <div id="overlay" class="show">
+    <div id="ovTitle">吴一把</div>
+    <div id="ovSub">同一 WiFi 下联机对战，不对外公开<br>一人创建房间，好友输房间码加入<br>2人经典 · 3人大乱斗 · 4人身份局</div>
+    <button class="ovBtn" id="btnCreate">创建房间</button>
+    <div class="join-row">
+      <input id="roomCode" maxlength="4" inputmode="numeric" placeholder="房间码">
+      <button id="btnJoin">加入房间</button>
+    </div>
+    <div id="menuMsg"></div>
+    <div id="seatList"></div>
+    <button class="ovBtn" id="btnStart" style="display:none">开战</button>
+    <button class="ovBtn" id="btnGuide" style="margin-top: 2px;">流派图鉴</button>
+
+    <div id="respUI">
+      <div id="respTimer"></div>
+      <div class="ovBtnRow">
+        <button class="ovBtn" id="btnDodgeYes">闪避！</button>
+        <button class="ovBtn" id="btnDodgeNo">硬吃</button>
+      </div>
+    </div>
+
+    <div id="pickUI">
+      <div id="pickTimer"></div>
+      <div id="pickCards"></div>
+      <button id="refreshBtn">刷新牌库（1 次）</button>
+      <div id="pickMsg"></div>
+    </div>
+
+    <div id="guideUI">
+      <div style="font-family: KaiTi, 楷体, serif; font-size: 24px; margin-bottom: 12px;">流派图鉴</div>
+      <div id="guideList">
+        <div class="guide-item">
+          <h3>气势爆发流<em>进攻</em></h3>
+          <button class="arch-pick" data-arch="baozhan">选这个流派</button>
+          <div class="g-cards"><span>猫薄荷</span><span>尾巴充电</span><span>抢跑</span></div>
+          <p>哈气攒气势，一口大伤害打出去。核心循环：哈气 → 攻击（气势清零）→ 再哈气。抢跑开局就送 40 气势。</p>
+          <p class="g-foe">天敌：闪避游击流——对面气势也高时，你的大攻击会被必闪。</p>
+        </div>
+        <div class="guide-item">
+          <h3>闪避游击流<em>防守反击</em></h3>
+          <button class="arch-pick" data-arch="shanbi">选这个流派</button>
+          <div class="g-cards"><span>闪避</span><span>任意气势来源</span></div>
+          <p>气势超过 30 就进入「必闪」状态：物理免疫，攻击还疼（气势不因闪避消耗）。攻防一体。</p>
+          <p class="g-foe">天敌：对面不攻击你而是对攒气势——必闪状态毫无收益。</p>
+        </div>
+        <div class="guide-item">
+          <h3>记仇挨打流<em>后发制人</em></h3>
+          <button class="arch-pick" data-arch="jichou">选这个流派</button>
+          <div class="g-cards"><span>记仇小本本</span><span>毛刺护体</span><span>九条命</span></div>
+          <p>越挨打越强：挨打攒记仇（每层 +4 伤害），毛刺反扎 30%，打死还能复活。</p>
+          <p class="g-foe">天敌：闪避游击流——不挨打就没记仇。</p>
+        </div>
+        <div class="guide-item">
+          <h3>奶猫苟活流<em>拖后期</em></h3>
+          <button class="arch-pick" data-arch="naicat">选这个流派</button>
+          <div class="g-cards"><span>猫猫蹭蹭</span><span>装死艺术家</span><span>胖若两猫</span></div>
+          <p>每回合蹭 2 血、发呆回 5 血、上限拉到 120，慢慢耗到对面心态爆炸。</p>
+          <p class="g-foe">天敌：阴阳怪气（专门克回血）；气势爆发流的大数字也扛不住。</p>
+        </div>
+        <div class="guide-item">
+          <h3>气势小偷流<em>压制</em></h3>
+          <button class="arch-pick" data-arch="xiaotou">选这个流派</button>
+          <div class="g-cards"><span>气势大盗</span><span>猫薄荷</span></div>
+          <p>哈气一次 = 自己 +30~40，还顺走气势最高者 15 气势，此消彼长。</p>
+          <p class="g-foe">天敌：全场都没气势时，大盗就是空牌。</p>
+        </div>
+      </div>
+      <button class="ovBtn" id="guideBack">返回大厅</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ================= 配置 =================
+const ATK_LINES = ['老吴！', '呼你一脸！', '飞扑过去！'];
+const HISS_LINES = ['哈——！', '气势拉满！', '炸毛了！'];
+const DODGE_LINES = ['我闪——！', '躲开了！', '毛都碰不到我！'];
+const CARD_NAMES = {
+  cengceng: '猫猫蹭蹭', pangruo: '胖若两猫', jiuming: '九条命', weiba: '尾巴充电',
+  bohe: '猫薄荷', zhuangsi: '装死艺术家', maoci: '毛刺护体', dadao: '气势大盗',
+  yinyang: '阴阳怪气', wuli: '物理超度', qiangpao: '抢跑', jichou: '记仇小本本',
+};
+const ROLE_NAMES = { lord: '家养猫·主公', loyal: '猫咖猫·忠臣', rebel: '小野猫·反贼', solo: '独行猫' };
+const ARCH_CARDS = {
+  baozhan: ['bohe', 'qiangpao', 'weiba'],
+  shanbi: ['bohe', 'qiangpao', 'weiba'],
+  jichou: ['jichou', 'maoci', 'jiuming'],
+  naicat: ['cengceng', 'zhuangsi', 'pangruo'],
+  xiaotou: ['dadao', 'bohe'],
+};
+const ARCH_NAMES = { baozhan: '气势爆发流', shanbi: '闪避游击流', jichou: '记仇挨打流', naicat: '奶猫苟活流', xiaotou: '气势小偷流' };
+const N = { ATK_BASE: 7, ATK_WULI: 10, QI_FACTOR: 0.4, HISS: 30, HISS_BOHE: 40, DODGE_QI: 30, GRUDGE: 4, MAX_QI: 100 };
+const CAT_SVG = `<svg viewBox="0 0 240 200" fill="none" stroke="#f2f2f2" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M32 156 C 12 148, 10 122, 30 118"/>
+  <path d="M46 160 C 40 120, 66 90, 118 90 C 170 90, 196 120, 190 160 C 188 174, 160 180, 118 180 C 76 180, 48 174, 46 160 Z"/>
+  <path d="M70 104 L 58 60 L 102 84 Z" fill="#262626"/>
+  <path d="M166 104 L 178 60 L 134 84 Z" fill="#262626"/>
+  <path d="M84 122 L 102 128 L 84 134"/>
+  <path d="M152 122 L 134 128 L 152 134"/>
+  <path d="M100 150 Q 107 144 114 150 Q 121 144 128 150"/>
+  <path d="M90 179 Q 98 171 106 179"/>
+  <path d="M130 179 Q 138 171 146 179"/>
+  <path d="M36 188 L 200 188"/>
+</svg>`;
+
+const $ = id => document.getElementById(id);
+const el = {
+  hpL: $('hpL'), hpR: $('hpR'), qiL: $('qiL'), qiR: $('qiR'),
+  qiNumL: $('qiNumL'), qiNumR: $('qiNumR'),
+  timer: $('timer'), status: $('status'), tip: $('tip'),
+  labL: $('labL'), labR: $('labR'), hpbar: $('hpbar'),
+  btnAtk: $('btnAtk'), btnHiss: $('btnHiss'), btnDodge: $('btnDodge'),
+  wrapL: $('wrapL'), wrapR: $('wrapR'),
+  bubbleL: $('bubbleL'), bubbleR: $('bubbleR'),
+  chipsL: $('chipsL'), chipsR: $('chipsR'),
+  stage: $('stage'), mstage: $('mstage'), dots: $('dots'),
+  overlay: $('overlay'), ovTitle: $('ovTitle'), ovSub: $('ovSub'),
+  menuMsg: $('menuMsg'), btnCreate: $('btnCreate'), btnJoin: $('btnJoin'), roomCode: $('roomCode'),
+  seatList: $('seatList'), btnStart: $('btnStart'),
+  respUI: $('respUI'), respTimer: $('respTimer'), btnDodgeYes: $('btnDodgeYes'), btnDodgeNo: $('btnDodgeNo'),
+  pickUI: $('pickUI'), pickTimer: $('pickTimer'), pickCards: $('pickCards'), refreshBtn: $('refreshBtn'), pickMsg: $('pickMsg'),
+  sndToggle: $('sndToggle'), restart: $('restart'),
+  btnGuide: $('btnGuide'), guideUI: $('guideUI'), guideBack: $('guideBack'), guideList: $('guideList'),
+};
+
+let myId = null, myRole = null, roomCode = null;
+let gameKind = 'lobby';           // lobby | classic | multi
+let phase = 'idle';
+let iHavePickedAction = false, iHavePickedCard = false;
+let myOffer = [], refreshedOnce = false;
+let targeting = false;
+let sndOn = true, es = null;
+let lastState = null;
+let lastPickedCard = null;
+
+function catEl(id) { return gameKind === 'classic' ? (id === 'M1' ? el.wrapL : el.wrapR) : $('mc_' + id); }
+function bubbleEl(id) { return gameKind === 'classic' ? (id === 'M1' ? el.bubbleL : el.bubbleR) : $('mb_' + id); }
+function nameOfId(id) {
+  if (gameKind === 'classic') return id === myId ? '我方' : '对面';
+  if (!lastState) return id;
+  const p = lastState.players.find(x => x.id === id);
+  if (!p) return id;
+  if (id === myId) return '你';
+  return p.name;
+}
+function plOf(id) { return lastState ? lastState.players.find(x => x.id === id) : null; }
+
+// ================= 音效 =================
+let audioCtx = null;
+function ctx() {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+  return audioCtx;
+}
+function tone(freq, dur, type = 'triangle', vol = .16, when = 0) {
+  const c = ctx(), o = c.createOscillator(), g = c.createGain();
+  o.type = type; o.frequency.value = freq;
+  g.gain.setValueAtTime(vol, c.currentTime + when);
+  g.gain.exponentialRampToValueAtTime(.001, c.currentTime + when + dur);
+  o.connect(g).connect(c.destination);
+  o.start(c.currentTime + when); o.stop(c.currentTime + when + dur + .05);
+}
+function sndAtk() {
+  if (!sndOn) return;
+  const c = ctx(), o = c.createOscillator(), g = c.createGain();
+  o.type = 'square'; o.frequency.setValueAtTime(160, c.currentTime);
+  o.frequency.exponentialRampToValueAtTime(55, c.currentTime + .16);
+  g.gain.setValueAtTime(.22, c.currentTime);
+  g.gain.exponentialRampToValueAtTime(.001, c.currentTime + .18);
+  o.connect(g).connect(c.destination); o.start(); o.stop(c.currentTime + .2);
+}
+function sndHiss() {
+  if (!sndOn) return;
+  const c = ctx(), len = c.sampleRate * .45;
+  const buf = c.createBuffer(1, len, c.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+  const src = c.createBufferSource(); src.buffer = buf;
+  const f = c.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = 2800;
+  const g = c.createGain(); g.gain.value = .3;
+  src.connect(f).connect(g).connect(c.destination); src.start();
+}
+function sndHeal() { if (!sndOn) return; tone(660, .15); tone(880, .2, 'triangle', .14, .14); }
+function sndCard() { if (!sndOn) return; tone(523, .12, 'triangle', .14); tone(784, .16, 'triangle', .14, .1); }
+function sndHurt() {
+  if (!sndOn) return;
+  const c = ctx(), o = c.createOscillator(), g = c.createGain();
+  o.type = 'sawtooth'; o.frequency.setValueAtTime(220, c.currentTime);
+  o.frequency.exponentialRampToValueAtTime(70, c.currentTime + .25);
+  g.gain.setValueAtTime(.18, c.currentTime);
+  g.gain.exponentialRampToValueAtTime(.001, c.currentTime + .28);
+  o.connect(g).connect(c.destination); o.start(); o.stop(c.currentTime + .3);
+}
+function sndEnd(win) { if (!sndOn) return; (win ? [523, 659, 784] : [392, 330, 262]).forEach((n, i) => tone(n, .3, 'triangle', .16, i * .16)); }
+
+// ================= 渲染通用 =================
+function setStatus(t) { el.status.textContent = t; }
+function setTip(t) { el.tip.textContent = t; }
+function sayAt(e, text, ms = 1300) {
+  if (!e) return;
+  e.textContent = text; e.classList.add('show');
+  clearTimeout(e._t); e._t = setTimeout(() => e.classList.remove('show'), ms);
+}
+function say(id, text) { sayAt(bubbleEl(id), text); }
+function animAt(e, cls, ms) {
+  if (!e) return;
+  e.classList.remove('lungeL', 'lungeR', 'puff', 'hurt', 'happy', 'doze');
+  void e.offsetWidth;
+  e.classList.add(cls);
+  if (ms) setTimeout(() => e.classList.remove(cls), ms);
+}
+function anim(id, cls, ms) { animAt(catEl(id), cls, ms); }
+function floatAt(e, text, cls = '') {
+  if (!e) return;
+  const d = document.createElement('div');
+  d.className = 'float-dmg ' + cls;
+  d.textContent = text;
+  const base = el.mstage.style.display !== 'none' ? el.mstage.getBoundingClientRect() : el.stage.getBoundingClientRect();
+  const r = e.getBoundingClientRect();
+  d.style.left = (r.left - base.left + r.width / 2 - 30 + (Math.random() * 24 - 12)) + 'px';
+  d.style.top = (r.top - base.top + 20) + 'px';
+  (el.mstage.style.display !== 'none' ? el.mstage : el.stage).appendChild(d);
+  setTimeout(() => d.remove(), 1200);
+}
+function pickLine(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+function renderChips(box, ids) {
+  if (!box) return;
+  box.innerHTML = '';
+  (ids || []).forEach(id => {
+    const c = document.createElement('span');
+    c.className = 'chip';
+    c.textContent = CARD_NAMES[id] || id;
+    c.title = '';
+    box.appendChild(c);
+  });
+}
+
+// ================= 状态应用 =================
+function applyState(st) {
+  lastState = st;
+  phase = st.phase;
+  if (st.kind === 'classic') applyClassic(st);
+  else if (st.kind === 'multi') applyMulti(st);
+}
+
+function applyClassic(st) {
+  const P = Object.fromEntries(st.players.map(p => [p.id, p]));
+  const L = P['M1'], R = P['M2'];
+  if (!L || !R) return;
+  el.hpL.style.width = Math.max(0, 100 * L.hp / L.hpMax) + '%';
+  el.hpR.style.width = Math.max(0, 100 * R.hp / R.hpMax) + '%';
+  el.qiL.style.width = L.qi + '%';
+  el.qiR.style.width = R.qi + '%';
+  el.qiNumL.textContent = L.qi;
+  el.qiNumR.textContent = R.qi;
+  el.labL.textContent = (myId === 'M1' ? '我方 ' : '对手 ') + L.hp + '/' + L.hpMax;
+  el.labR.textContent = (myId === 'M2' ? '我方 ' : '对手 ') + R.hp + '/' + R.hpMax;
+  renderChips(el.chipsL, L.cards);
+  renderChips(el.chipsR, R.cards);
+  iHavePickedAction = st.picked ? !!st.picked[myId] : false;
+  updatePreviews(st);
+  refreshButtons();
+}
+
+function applyMulti(st) {
+  el.mstage.style.display = 'grid';
+  el.stage.style.display = 'none';
+  el.hpbar.style.display = 'none';
+  el.labL.textContent = ''; el.labR.textContent = '';
+  st.players.forEach(p => {
+    const hpEl = $('mhp_' + p.id), numEl = $('mhpnum_' + p.id), qiEl = $('mqi_' + p.id), qifEl = $('mqif_' + p.id);
+    if (!hpEl) return;
+    hpEl.style.width = Math.max(0, 100 * p.hp / p.hpMax) + '%';
+    numEl.textContent = p.hp + '/' + p.hpMax;
+    qiEl.textContent = p.qi;
+    qifEl.style.width = p.qi + '%';
+    renderChips($('mchips_' + p.id), p.cards);
+    const rc = $('mrole_' + p.id);
+    let roleTxt = p.role ? ROLE_NAMES[p.role] : '';
+    if (!p.role && p.id === myId && myRole) roleTxt = ROLE_NAMES[myRole] || '身份保密';
+    else if (!p.role && p.id !== myId && !p.alive) roleTxt = '';
+    if (!p.alive) roleTxt = '阵亡 · ' + (p.role ? ROLE_NAMES[p.role] : roleTxt || '');
+    rc.textContent = roleTxt;
+    const card = $('mc_' + p.id);
+    card.classList.toggle('dead', !p.alive);
+    card.classList.toggle('active', st.activeId === p.id && st.phase !== 'over' && st.phase !== 'picking');
+  });
+  if (targeting) markTargets(st);
+  updatePreviews(st);
+  refreshButtons();
+}
+
+function buildMultiStage(st) {
+  el.mstage.innerHTML = '';
+  st.players.forEach(p => {
+    const d = document.createElement('div');
+    d.className = 'mcat';
+    d.id = 'mc_' + p.id;
+    d.dataset.id = p.id;
+    d.innerHTML = `
+      <div class="m-head"><span class="m-name">${p.name}${p.id === myId ? '（你）' : ''}</span><span class="m-role" id="mrole_${p.id}"></span></div>
+      <div class="m-hpwrap"><div class="m-hpbar"><div class="m-hp" id="mhp_${p.id}"></div></div><span class="m-hpnum" id="mhpnum_${p.id}"></span></div>
+      <div class="bubble" id="mb_${p.id}"></div>
+      ${CAT_SVG}
+      <div class="card-chips" id="mchips_${p.id}"></div>
+      <div class="qibar-box"><div class="qi-label"><span>气势</span><span id="mqi_${p.id}">0</span></div>
+      <div class="qibar"><div class="qi-fill" id="mqif_${p.id}"></div></div></div>`;
+    d.addEventListener('click', () => onCatClick(p.id));
+    el.mstage.appendChild(d);
+  });
+}
+
+// 数值预览
+function updatePreviews(st) {
+  const me = st.players.find(p => p.id === myId);
+  if (!me) return;
+  const atkBase = me.cards.includes('wuli') ? N.ATK_WULI : N.ATK_BASE;
+  const atkDmg = Math.round(atkBase + me.qi * N.QI_FACTOR + me.grudge * N.GRUDGE);
+  const hissGain = Math.min(me.cards.includes('bohe') ? N.HISS_BOHE : N.HISS, N.MAX_QI - me.qi);
+  if (gameKind === 'classic') {
+    el.btnAtk.textContent = '攻击！(' + atkDmg + ')';
+    el.btnHiss.textContent = '哈气(+' + hissGain + ')';
+    el.btnDodge.textContent = me.qi > N.DODGE_QI ? '闪避(必闪)' : '闪避(70%)';
+  } else {
+    el.btnAtk.textContent = targeting ? '点目标…' : '攻击！(' + atkDmg + ')';
+    el.btnHiss.textContent = '哈气(+' + hissGain + ')';
+    el.btnDodge.textContent = '发呆';
+  }
+}
+
+function refreshButtons() {
+  let on = false;
+  if (gameKind === 'classic') on = phase === 'choosing' && !iHavePickedAction;
+  else if (gameKind === 'multi') on = phase === 'choosing' && lastState && lastState.activeId === myId && !targeting;
+  [el.btnAtk, el.btnHiss, el.btnDodge].forEach(b => b.disabled = !on);
+}
+
+// ================= 目标选择 =================
+function markTargets(st) {
+  st = st || lastState;
+  st.players.forEach(p => {
+    const c = $('mc_' + p.id);
+    if (c) c.classList.toggle('targetable', targeting && p.alive && p.id !== myId && phase === 'choosing');
+  });
+}
+function onCatClick(id) {
+  if (!targeting || phase !== 'choosing' || id === myId) return;
+  const p = plOf(id);
+  if (!p || !p.alive) return;
+  targeting = false;
+  markTargets();
+  doAction('atk', id);
+}
+
+// ================= 出招 =================
+async function doAction(action, target) {
+  if (gameKind === 'multi' && action === 'atk' && !target) {
+    if (phase !== 'choosing' || !lastState || lastState.activeId !== myId) return;
+    targeting = !targeting;
+    markTargets();
+    updatePreviews(lastState);
+    refreshButtons();
+    setTip(targeting ? '点选要攻击的猫（再点「攻击」取消）' : '已取消目标选择');
+    return;
+  }
+  if (gameKind === 'classic' && phase !== 'choosing') return;
+  if (gameKind === 'classic' && iHavePickedAction) return;
+  if (gameKind === 'multi' && (phase !== 'choosing' || !lastState || lastState.activeId !== myId)) return;
+  iHavePickedAction = true;
+  targeting = false;
+  refreshButtons();
+  markTargets();
+  setTip('已出招');
+  try { await api('/api/action', { room: roomCode, player: myId, action, target }); }
+  catch (e) { iHavePickedAction = false; refreshButtons(); setStatus('没发出去，网络抖了一下'); }
+}
+el.btnAtk.addEventListener('click', () => doAction('atk'));
+el.btnHiss.addEventListener('click', () => doAction('hiss'));
+el.btnDodge.addEventListener('click', () => doAction(gameKind === 'multi' ? 'doze' : 'dodge'));
+
+// ================= 联网 =================
+async function api(path, body) {
+  const r = await fetch(path, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body || {}),
+  });
+  return r.json();
+}
+function connectStream(code, side) {
+  if (es) es.close();
+  es = new EventSource('/api/stream?room=' + code + '&player=' + side);
+  es.onmessage = e => handleMsg(JSON.parse(e.data));
+  es.onerror = () => {
+    if (phase !== 'over') setStatus('连接断了……检查服务器后刷新页面');
+  };
+}
+
+// ================= 大厅 =================
+function renderLobby(st) {
+  gameKind = 'lobby'; phase = 'lobby'; targeting = false;
+  lastState = st;
+  el.overlay.classList.add('show');
+  el.pickUI.style.display = 'none';
+  el.respUI.style.display = 'none';
+  el.ovTitle.textContent = '吴一把';
+  el.ovSub.innerHTML = '同一 WiFi 下联机对战，不对外公开<br>2人经典 · 3人大乱斗 · 4人身份局';
+  el.btnCreate.style.display = 'none';
+  el.btnJoin.parentElement.style.display = 'none';
+  el.btnGuide.style.display = '';
+  el.guideUI.style.display = 'none';
+  el.stage.style.display = '';
+  el.mstage.style.display = 'none';
+  el.mstage.innerHTML = '';
+  el.hpbar.style.display = '';
+  const oc = $('ovCode');
+  if (oc) oc.style.display = '';
+  else {
+    const div = document.createElement('div');
+    div.id = 'ovCode'; div.textContent = roomCode;
+    el.overlay.insertBefore(div, el.ovSub);
+  }
+  el.seatList.style.display = 'block';
+  el.seatList.innerHTML = '<div class="stitle">房间 ' + roomCode + '（' + st.players.length + '/4 只猫）</div>'
+    + st.players.map(p => p.name + (p.id === st.hostId ? '（房主）' : '') + (p.offline ? ' ·掉线' : '')).join('<br>');
+  const isHost = myId === st.hostId;
+  el.btnStart.style.display = isHost ? '' : 'none';
+  el.btnStart.disabled = st.players.length < 2;
+  el.btnStart.textContent = st.players.length < 2 ? '开战（至少 2 人）'
+    : st.players.length === 2 ? '开战（2人 · 经典）'
+    : st.players.length === 3 ? '开战（3人 · 大乱斗）'
+    : '开战（4人 · 身份局）';
+  el.menuMsg.textContent = isHost ? '把房间码发给好友，凑齐人手就开战' : '等待房主开战……';
+  refreshButtons();
+  setTip('');
+}
+
+el.btnCreate.addEventListener('click', async () => {
+  try {
+    const r = await api('/api/create', { arch: myArchetype });
+    if (!r.ok) { el.menuMsg.textContent = '创建失败，重试一下'; return; }
+    roomCode = r.room; myId = r.player;
+    connectStream(roomCode, myId);
+  } catch (e) {
+    el.menuMsg.textContent = '连不上服务器：请勿直接双击 index.html 打开，先运行 node server.js，再用浏览器访问 http://localhost:3210';
+  }
+});
+
+el.btnJoin.addEventListener('click', async () => {
+  const code = el.roomCode.value.trim();
+  if (!code) { el.menuMsg.textContent = '先输入房间码'; return; }
+  try {
+    const r = await api('/api/join', { room: code, arch: myArchetype });
+    if (!r.ok) { el.menuMsg.textContent = r.err; return; }
+    roomCode = r.room; myId = r.player;
+    connectStream(roomCode, myId);
+  } catch (e) {
+    el.menuMsg.textContent = '连不上服务器：请确认服务器已启动（node server.js），且浏览器访问的是 http://服务器IP:3210';
+  }
+});
+el.roomCode.addEventListener('keydown', e => { if (e.key === 'Enter') el.btnJoin.click(); });
+
+el.btnStart.addEventListener('click', async () => {
+  try {
+    const r = await api('/api/start', { room: roomCode, player: myId });
+    if (!r.ok) el.menuMsg.textContent = r.err || '开战失败';
+  } catch (e) { el.menuMsg.textContent = '网络抖了一下'; }
+});
+
+// ================= 流派图鉴 =================
+let myArchetype = localStorage.getItem('wuyiba_archetype') || '';
+function applyArchSelection() {
+  [...el.guideList.querySelectorAll('.guide-item')].forEach(item => {
+    const b = item.querySelector('.arch-pick');
+    if (!b) return;
+    const isSel = b.dataset.arch === myArchetype;
+    item.classList.toggle('selected', isSel);
+    b.textContent = isSel ? '✓ 本局就打它' : '选这个流派';
+  });
+}
+el.btnGuide.addEventListener('click', () => {
+  el.ovTitle.style.display = 'none';
+  el.ovSub.style.display = 'none';
+  $('ovCode') && ($('ovCode').style.display = 'none');
+  el.seatList.style.display = 'none';
+  el.btnStart.style.display = 'none';
+  el.btnGuide.style.display = 'none';
+  el.menuMsg.style.display = 'none';
+  el.guideUI.style.display = 'flex';
+});
+el.guideBack.addEventListener('click', () => {
+  el.guideUI.style.display = 'none';
+  el.ovTitle.style.display = '';
+  el.ovSub.style.display = '';
+  $('ovCode') && ($('ovCode').style.display = '');
+  el.btnGuide.style.display = '';
+  el.menuMsg.style.display = '';
+  if (gameKind === 'lobby' && roomCode) el.seatList.style.display = 'block';
+  if (gameKind === 'lobby' && myId === (lastState && lastState.hostId)) el.btnStart.style.display = '';
+});
+el.guideList.addEventListener('click', e => {
+  const b = e.target.closest('.arch-pick');
+  if (!b) return;
+  myArchetype = (b.dataset.arch === myArchetype) ? '' : b.dataset.arch;
+  if (myArchetype) localStorage.setItem('wuyiba_archetype', myArchetype);
+  else localStorage.removeItem('wuyiba_archetype');
+  applyArchSelection();
+  sndCard();
+});
+applyArchSelection();
+
+// ================= 消息处理 =================
+function handleMsg(m) {
+  switch (m.type) {
+    case 'hello':
+      myId = m.player;
+      if (m.role) myRole = m.role;
+      applyState(m.state);
+      if (m.state.kind === 'lobby') renderLobby(m.state);
+      break;
+    case 'lobby':
+      renderLobby(m.state);
+      break;
+    case 'started':
+      gameKind = m.kind;
+      el.overlay.classList.remove('show');
+      hidePickUI();
+      el.respUI.style.display = 'none';
+      if (m.kind === 'multi') {
+        buildMultiStage(m.state);
+        el.stage.style.display = 'none';
+        el.mstage.style.display = 'grid';
+        el.hpbar.style.display = 'none';
+        el.labL.textContent = ''; el.labR.textContent = '';
+      } else {
+        el.stage.style.display = '';
+        el.mstage.style.display = 'none';
+        el.mstage.innerHTML = '';
+        el.hpbar.style.display = '';
+      }
+      applyState(m.state);
+      setStatus('开战！');
+      break;
+    case 'your_role':
+      myRole = m.role;
+      if (lastState && gameKind === 'multi') applyMulti(lastState);
+      break;
+    case 'offer':
+      phase = 'picking';
+      applyState(m.state);
+      myOffer = m.offers[myId] || [];
+      refreshedOnce = !!(m.refreshed && m.refreshed[myId]);
+      iHavePickedCard = !!(m.picked && m.picked[myId]);
+      showPickUI(m.state.round, m.time);
+      break;
+    case 'tick':
+      el.timer.textContent = m.t + 's';
+      el.timer.classList.toggle('hurry', m.t <= 5);
+      if (phase === 'picking') el.pickTimer.textContent = m.t + 's';
+      if (phase === 'responding') el.respTimer.textContent = m.t + 's';
+      break;
+    case 'card_picked':
+      applyState(m.state);
+      if (m.side === myId) {
+        el.pickMsg.textContent = '已选「' + (CARD_NAMES[lastPickedCard] || '') + '」，等其他猫……';
+        markMyCardTaken();
+      } else {
+        el.pickMsg.textContent = nameOfId(m.side) + '已选牌……';
+      }
+      break;
+    case 'round': {
+      el.overlay.classList.remove('show');
+      hidePickUI();
+      phase = 'choosing';
+      iHavePickedCard = false;
+      lastPickedCard = null;
+      applyState(m.state);
+      setStatus('第 ' + m.round + ' 回合 · 出招！');
+      setTip(iHavePickedAction ? '已出招，等对面……' : '偷偷选一个，对面看不到');
+      (m.regen || []).forEach(r => {
+        if (r.gain) floatAt(catEl(r.side), '+' + r.gain, 'heal');
+      });
+      if ((m.regen || []).length) sndHeal();
+      break;
+    }
+    case 'turn': {
+      el.overlay.classList.remove('show');
+      el.respUI.style.display = 'none';
+      hidePickUI();
+      phase = 'choosing';
+      targeting = false;
+      applyState(m.state);
+      setStatus('第 ' + m.state.round + ' 轮 · 轮到 ' + nameOfId(m.activeId) + ' 出招');
+      setTip(m.activeId === myId ? '轮到你了：攻击要选目标，或哈气/发呆' : '');
+      (m.events || []).forEach(ev => { if (ev.type === 'heal') floatAt(catEl(ev.side), '+' + ev.gain, 'heal'); });
+      if ((m.events || []).length) sndHeal();
+      break;
+    }
+    case 'respond': {
+      phase = 'responding';
+      applyState(m.state);
+      if (m.target === myId) showRespondUI(m);
+      else setStatus(nameOfId(m.attacker) + ' 向 ' + nameOfId(m.target) + ' 扑了过去……');
+      break;
+    }
+    case 'picked':
+      applyState(m.state);
+      if (m.side !== myId && phase === 'choosing') {
+        setStatus(iHavePickedAction ? '双方都出招了……' : '对面已出招，就等你了');
+      } else if (iHavePickedAction) {
+        setTip('已出招，等对面……');
+      }
+      break;
+    case 'settle':
+      el.respUI.style.display = 'none';
+      if (gameKind === 'classic') playSettleClassic(m);
+      else playSettleMulti(m);
+      break;
+    case 'over':
+      gameOver(m);
+      break;
+    case 'player_offline':
+      setStatus(nameOfId(m.side) + '掉线了，轮到 ta 时会自动发呆');
+      break;
+  }
+}
+
+// ================= 选牌 UI =================
+function showPickUI(round, time) {
+  el.overlay.classList.add('show');
+  el.ovTitle.textContent = '第 ' + round + ' 轮 · 选一张技能牌';
+  el.ovSub.style.display = 'none';
+  el.btnCreate.style.display = 'none';
+  el.btnJoin.parentElement.style.display = 'none';
+  el.seatList.style.display = 'none';
+  el.btnStart.style.display = 'none';
+  el.btnGuide.style.display = 'none';
+  el.respUI.style.display = 'none';
+  const oc = $('ovCode'); if (oc) oc.style.display = 'none';
+  el.pickUI.style.display = 'flex';
+  el.pickTimer.textContent = time + 's';
+  el.pickMsg.textContent = '各选各的' + (myArchetype ? ' · 你的流派：' + ARCH_NAMES[myArchetype] + '，相符卡牌已高亮' : '');
+  renderOffer();
+}
+function hidePickUI() {
+  el.pickUI.style.display = 'none';
+  lastPickedCard = null;
+}
+function renderOffer() {
+  el.pickCards.innerHTML = '';
+  const archCards = myArchetype ? (ARCH_CARDS[myArchetype] || []) : [];
+  myOffer.forEach(c => {
+    const d = document.createElement('div');
+    d.className = 'pick-card t-' + (c.type === '干扰向' ? 'harass' : 'fun');
+    if (archCards.includes(c.id)) d.classList.add('arch-match');
+    d.dataset.id = c.id;
+    d.innerHTML = '<div class="pc-type">' + c.type + '</div><div class="pc-name">' + c.name + '</div><div class="pc-desc">' + c.desc + '</div>';
+    d.onclick = () => pickCard(c.id, d);
+    el.pickCards.appendChild(d);
+  });
+  el.refreshBtn.disabled = refreshedOnce || iHavePickedCard;
+  el.refreshBtn.textContent = refreshedOnce ? '已刷新' : '刷新牌库（1 次）';
+}
+function markMyCardTaken() {
+  [...el.pickCards.children].forEach(c => {
+    if (c.dataset.id === lastPickedCard) c.classList.add('taken');
+  });
+}
+async function pickCard(cardId, node) {
+  if (phase !== 'picking' || iHavePickedCard) return;
+  iHavePickedCard = true;
+  lastPickedCard = cardId;
+  if (node) node.classList.add('taken');
+  [...el.pickCards.children].forEach(c => { if (c !== node) c.classList.add('taken'); });
+  el.refreshBtn.disabled = true;
+  el.pickMsg.textContent = '选好了，等其他猫……';
+  sndCard();
+  try { await api('/api/pick_card', { room: roomCode, player: myId, card: cardId }); }
+  catch (e) { el.pickMsg.textContent = '没发出去，网络抖了一下'; }
+}
+el.refreshBtn.addEventListener('click', async () => {
+  if (phase !== 'picking' || refreshedOnce || iHavePickedCard) return;
+  try {
+    const r = await api('/api/refresh_card', { room: roomCode, player: myId });
+    if (r.ok) { refreshedOnce = true; el.refreshBtn.disabled = true; el.refreshBtn.textContent = '已刷新'; sndCard(); }
+    else el.pickMsg.textContent = r.err || '刷新失败';
+  } catch (e) { el.pickMsg.textContent = '网络抖了一下'; }
+});
+
+// ================= 响应 UI（多人被攻击） =================
+function showRespondUI(m) {
+  const A = plOf(m.attacker);
+  const T = plOf(myId);
+  const guaranteed = T && T.qi > N.DODGE_QI;
+  el.overlay.classList.add('show');
+  el.pickUI.style.display = 'none';
+  el.ovTitle.textContent = '「' + nameOfId(m.attacker) + '」向你扑来！';
+  el.ovSub.style.display = '';
+  el.ovSub.innerHTML = '预计伤害约 <b style="color:#ff5a4e">' + m.dmg + '</b> 点'
+    + (guaranteed ? '<br>你气势高昂：闪避必定成功！' : '<br>闪避成功率 70%（气势 > 30 必闪）');
+  el.respUI.style.display = 'flex';
+  el.respTimer.textContent = m.time + 's';
+}
+el.btnDodgeYes.addEventListener('click', () => sendRespond(true));
+el.btnDodgeNo.addEventListener('click', () => sendRespond(false));
+async function sendRespond(dodge) {
+  el.respUI.style.display = 'none';
+  el.overlay.classList.remove('show');
+  try { await api('/api/respond', { room: roomCode, player: myId, dodge }); }
+  catch (e) { setStatus('响应没发出去……'); }
+}
+
+// ================= 结算演出 =================
+function playSettleClassic(m) {
+  phase = 'settling';
+  applyState(m.state);
+  setTip('');
+  const parts = [];
+  if (m.prefix) parts.push(m.prefix);
+  const otherOf = id => id === 'M1' ? 'M2' : 'M1';
+
+  (m.events || []).forEach(ev => {
+    const who = nameOfId(ev.side);
+    const opp = otherOf(ev.side);
+    if (ev.type === 'hiss') {
+      anim(ev.side, 'puff', 900);
+      say(ev.side, pickLine(HISS_LINES));
+      setTimeout(() => floatAt(catEl(ev.side), '气势 +' + ev.gain, 'qi'), 150);
+      sndHiss();
+      let t = who + '哈气，气势涨到 ' + ev.qi;
+      if (ev.steal) t += '，还顺走对面 ' + ev.steal + ' 气势';
+      parts.push(t);
+    } else if (ev.type === 'dodge') {
+      if (ev.success) {
+        anim(ev.side, 'puff', 700);
+        say(ev.side, pickLine(DODGE_LINES));
+        parts.push(who + '闪避成功' + (ev.guaranteed ? '（气势高昂，必定闪避）' : '！'));
+      } else {
+        parts.push(who + '闪避失败了……');
+      }
+    } else if (ev.type === 'atk') {
+      anim(ev.side, ev.side === 'M1' ? 'lungeL' : 'lungeR', 600);
+      say(ev.side, pickLine(ATK_LINES));
+      if (ev.dodged) {
+        setTimeout(() => { anim(opp, 'happy', 700); }, 240);
+        parts.push(who + '攻击，被' + nameOfId(opp) + '闪避了！');
+      } else {
+        setTimeout(() => {
+          anim(opp, 'hurt', 550);
+          floatAt(catEl(opp), '-' + ev.dmg);
+          if (ev.reflect) floatAt(catEl(ev.side), '-' + ev.reflect + ' 反弹', 'qi');
+          sndAtk(); sndHurt();
+        }, 240);
+        let t = who + '攻击，' + nameOfId(opp) + '挨了 ' + ev.dmg + ' 点';
+        if (ev.grudge) t += '（含记仇 +' + ev.grudge + '）';
+        if (ev.reflect) t += '，被毛刺反扎 ' + ev.reflect + ' 点';
+        parts.push(t);
+      }
+    } else if (ev.type === 'heal') {
+      setTimeout(() => floatAt(catEl(ev.side), '+' + ev.gain, 'heal'), 150);
+      sndHeal();
+    } else if (ev.type === 'doze') {
+      anim(ev.side, 'doze', 1200);
+      parts.push(who + '在发呆……');
+    } else if (ev.type === 'charge') {
+      setTimeout(() => floatAt(catEl(ev.side), '尾巴充电 +' + ev.gain, 'qi'), 400);
+    } else if (ev.type === 'revive') {
+      parts.push(nameOfId(ev.side) + '发动九条命，原地复活！');
+      say(ev.side, '喵呜——还有九条命！');
+      anim(ev.side, 'happy', 800);
+    } else if (ev.type === 'death') {
+      parts.push(nameOfId(ev.side) + '被吵趴下了！');
+    }
+  });
+
+  setStatus(parts.join('，'));
+}
+
+function playSettleMulti(m) {
+  phase = 'settling';
+  applyState(m.state);
+  setTip('');
+  const parts = [];
+
+  (m.events || []).forEach(ev => {
+    if (ev.type === 'hiss') {
+      animAt(catEl(ev.side), 'puff', 900);
+      sayAt(bubbleEl(ev.side), pickLine(HISS_LINES));
+      setTimeout(() => floatAt(catEl(ev.side), '气势 +' + ev.gain, 'qi'), 150);
+      sndHiss();
+      let t = nameOfId(ev.side) + '哈气，气势涨到 ' + ev.qi;
+      if (ev.steal) t += '，偷走 ' + nameOfId(ev.stealFrom) + ' ' + ev.steal + ' 气势';
+      parts.push(t);
+    } else if (ev.type === 'dodge') {
+      if (ev.success) {
+        animAt(catEl(ev.side), 'puff', 700);
+        sayAt(bubbleEl(ev.side), pickLine(DODGE_LINES));
+        parts.push(nameOfId(ev.side) + '闪避成功' + (ev.guaranteed ? '（气势高昂，必定闪避）' : '！'));
+      } else {
+        parts.push(nameOfId(ev.side) + '闪避失败了……');
+      }
+    } else if (ev.type === 'atk') {
+      if (ev.dodged) {
+        animAt(catEl(ev.side), 'puff', 700);
+        setTimeout(() => animAt(catEl(ev.target), 'happy', 700), 240);
+        parts.push(nameOfId(ev.side) + '攻击，被' + nameOfId(ev.target) + '闪避了！');
+      } else {
+        animAt(catEl(ev.side), 'puff', 700);
+        setTimeout(() => {
+          animAt(catEl(ev.target), 'hurt', 550);
+          floatAt(catEl(ev.target), '-' + ev.dmg);
+          if (ev.reflect) floatAt(catEl(ev.side), '-' + ev.reflect + ' 反弹', 'qi');
+          sndAtk(); sndHurt();
+        }, 240);
+        let t = nameOfId(ev.side) + '攻击，' + nameOfId(ev.target) + '挨了 ' + ev.dmg + ' 点';
+        if (ev.grudge) t += '（含记仇 +' + ev.grudge + '）';
+        if (ev.reflect) t += '，被毛刺反扎 ' + ev.reflect + ' 点';
+        parts.push(t);
+      }
+    } else if (ev.type === 'heal') {
+      setTimeout(() => floatAt(catEl(ev.side), '+' + ev.gain, 'heal'), 150);
+      sndHeal();
+    } else if (ev.type === 'doze') {
+      animAt(catEl(ev.side), 'doze', 1200);
+      parts.push(nameOfId(ev.side) + '在发呆……');
+    } else if (ev.type === 'charge') {
+      setTimeout(() => floatAt(catEl(ev.side), '尾巴充电 +' + ev.gain, 'qi'), 400);
+    } else if (ev.type === 'revive') {
+      parts.push(nameOfId(ev.side) + '发动九条命，原地复活！');
+      sayAt(bubbleEl(ev.side), '喵呜——还有九条命！');
+      animAt(catEl(ev.side), 'happy', 800);
+    } else if (ev.type === 'death') {
+      parts.push(nameOfId(ev.side) + '被吵趴下了！');
+      animAt(catEl(ev.side), 'hurt', 800);
+    }
+  });
+
+  setStatus(parts.join('，'));
+}
+
+// ================= 结束 =================
+function showEnd(title, sub, btns) {
+  el.overlay.classList.add('show');
+  el.ovTitle.style.display = '';
+  el.ovTitle.textContent = title;
+  el.ovSub.style.display = '';
+  el.ovSub.innerHTML = sub;
+  el.pickUI.style.display = 'none';
+  el.respUI.style.display = 'none';
+  el.btnCreate.style.display = 'none';
+  el.btnJoin.parentElement.style.display = 'none';
+  el.seatList.style.display = 'none';
+  el.btnStart.style.display = 'none';
+  el.btnGuide.style.display = 'none';
+  const oc = $('ovCode'); if (oc) oc.style.display = 'none';
+  el.menuMsg.textContent = '';
+  let row = $('endBtnRow');
+  if (!row) {
+    row = document.createElement('div');
+    row.id = 'endBtnRow';
+    row.className = 'ovBtnRow';
+    el.overlay.appendChild(row);
+  }
+  row.innerHTML = '';
+  btns.forEach(b => {
+    const btn = document.createElement('button');
+    btn.className = 'ovBtn';
+    btn.textContent = b.label;
+    btn.onclick = async () => { btn.disabled = true; try { await b.cb(); } catch (e) {} btn.disabled = false; };
+    row.appendChild(btn);
+  });
+}
+
+function gameOver(m) {
+  phase = 'over';
+  targeting = false;
+  applyState(m.state);
+  refreshButtons();
+  setTip('');
+  const st = m.state;
+  const isHost = myId === st.hostId;
+  const btns = [{ label: '返回大厅', cb: async () => { await api('/api/back', { room: roomCode, player: myId }); } }];
+  if (isHost) btns.unshift({ label: '重新开战', cb: async () => { await api('/api/restart', { room: roomCode, player: myId }); } });
+
+  let title, sub;
+  if (gameKind === 'classic') {
+    const iWin = m.winner === 'draw' ? null : m.winner === myId;
+    if (iWin === null) { title = '平局！'; sub = '谁也没吵赢谁，两只猫都趴了。'; setStatus('谁也没服成'); sndEnd(false); }
+    else if (iWin) { title = '你赢了！'; sub = '对面被吵得趴下了，仅剩的体面也没了。'; setStatus('对面吵输了！'); sndEnd(true); }
+    else { title = '你吵输了……'; sub = '下次记得多哈几口气再出手。'; setStatus('我方吵输了……'); sndEnd(false); }
+    sub += '<br><br>共吵了 ' + st.round + ' 个回合';
+  } else if (st.mode === 4) {
+    const iAmRebel = myRole === 'rebel';
+    const rebelsWin = m.winner === 'rebel';
+    const iWin = iAmRebel === rebelsWin;
+    title = m.winner === 'rebel' ? '小野猫阵营获胜！' : '主公阵营获胜！';
+    sub = (m.winner === 'rebel' ? '家养猫（主公）被吵趴下了……' : '小野猫全部被清理出场……')
+      + '<br>' + (iWin ? '你所在的阵营赢了！' : '你所在的阵营输了……');
+    sub += '<br><br>身份揭晓：' + st.players.map(p => p.name + '·' + (ROLE_NAMES[p.role] || '')).join('，');
+    setStatus(title); sndEnd(iWin);
+  } else {
+    const winName = nameOfId(m.winner);
+    const iWin = m.winner === myId;
+    title = iWin ? '你笑到了最后！' : winName + ' 笑到了最后！';
+    sub = iWin ? '大乱斗里活到最后，猫生赢家。' : '差一口气……下次再战。';
+    sub += '<br><br>共 ' + st.round + ' 轮大乱斗';
+    setStatus(title); sndEnd(iWin);
+  }
+  showEnd(title, sub, btns);
+}
+
+// ================= 底部 =================
+el.sndToggle.addEventListener('click', () => {
+  sndOn = !sndOn;
+  el.sndToggle.textContent = sndOn ? '音效已开' : '音效已关';
+});
+el.restart.addEventListener('click', () => location.reload());
+
+refreshButtons();
+setTip('一人创建房间，其他猫加入');
+</script>
+</body>
+</html>

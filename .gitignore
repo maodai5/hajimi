@@ -1,0 +1,6 @@
+.workbuddy/
+*.genie
+node_modules/
+_c.js
+check.html
+check.js
