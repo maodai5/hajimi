@@ -1,6 +1,8 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
+  <link rel="icon" type="image/png" href="assets/logo_fav.png">
+  <link rel="apple-touch-icon" href="assets/logo_fav.png">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <script async src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-analytics@latest/lib/analytics.global.js"></script>
@@ -294,6 +296,9 @@
     text-align: center; padding: 20px;
   }
   #overlay.show { display: flex; }
+  #ovLogo {
+    width: clamp(72px, 19vw, 104px); margin-bottom: 8px;
+  }
   #ovTitle { font-family: "KaiTi", "楷体", serif; font-size: 26px; margin-bottom: 12px; }
   #ovSub { color: #bbb; font-size: 15px; margin-bottom: 18px; line-height: 1.8; }
   #ovCode { font-size: 40px; letter-spacing: 10px; color: #ffb020; font-weight: bold; margin: 4px 0 10px; }
@@ -476,6 +481,7 @@
   <div id="verTag">炸毛对决 v6.8 · 内测版</div>
 
   <div id="overlay" class="show">
+    <img id="ovLogo" src="assets/logo.png" alt="炸毛对决 logo">
     <div id="ovTitle">炸毛对决</div>
     <div id="ovSub">同一 WiFi 下联机对战，不对外公开<br>一人创建房间，好友输房间码加入<br>2人经典 · 3人大乱斗 · 4人身份局</div>
     <button class="ovBtn" id="btnCreate">创建房间</button>
@@ -1040,6 +1046,7 @@ setInterval(() => { if (document.visibilityState === 'visible') ensureAlive(); }
 // ================= 大厅 =================
 function renderLobby(st) {
   gameKind = 'lobby'; phase = 'lobby'; targeting = false;
+  const ovLogo = $('ovLogo'); if (ovLogo) ovLogo.style.display = 'none';
   el.btnRejoin.style.display = 'none';
   const endRow = $('endBtnRow'); if (endRow) endRow.style.display = 'none';
   lastState = st;
@@ -1337,6 +1344,7 @@ function handleMsg(m) {
 
 // ================= 选牌 UI =================
 function hideLobbyBits() {
+  const ovLogo = $('ovLogo'); if (ovLogo) ovLogo.style.display = 'none';
   el.menuMsg.style.display = 'none';
   el.menuMsg.textContent = '';
   el.btnRejoin.style.display = 'none';
@@ -1530,6 +1538,7 @@ function playSettle(m) {
 // ================= 结束 =================
 function showEnd(title, sub, btns) {
   el.overlay.classList.add('show');
+  const ovLogo = $('ovLogo'); if (ovLogo) ovLogo.style.display = 'none';
   el.ovTitle.style.display = '';
   el.ovTitle.textContent = title;
   el.ovSub.style.display = '';
