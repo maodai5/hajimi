@@ -1,4 +1,4 @@
-// 吴一把 · 服务器 v6
+// 炸毛对决 · 服务器 v6
 // 2人经典 / 3人大乱斗 / 4人身份局 —— 全模式轮流出招响应制 + 随机事件
 // 用法：node server.js
 const http = require('http');
@@ -765,7 +765,7 @@ server.listen(PORT, () => {
     }
   }
   console.log('====================================');
-  console.log('  吴一把 服务器已启动（v5 多人版）');
+  console.log('  炸毛对决 服务器已启动（v5 多人版）');
   console.log('  本机玩:   http://localhost:' + PORT);
   urls.forEach(u => console.log('  局域网玩: ' + u));
   console.log('====================================');

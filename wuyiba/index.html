@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <script async src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-analytics@latest/lib/analytics.global.js"></script>
-<title>吴一把</title>
+<title>炸毛对决</title>
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { height: 100%; }
@@ -281,6 +281,11 @@
   #footer { display: flex; justify-content: center; gap: 26px; margin-top: clamp(5px, 1.2vh, 12px); font-size: clamp(12px, 3.4vw, 14px); color: #aaa; }
   #footer span { cursor: pointer; }
   #footer span:hover { color: #fff; }
+  #verTag {
+    position: fixed; right: 8px; bottom: calc(6px + env(safe-area-inset-bottom, 0px));
+    font-size: 11px; color: rgba(255,255,255,.32); z-index: 60;
+    pointer-events: none; user-select: none; letter-spacing: .5px;
+  }
 
   /* ===== 遮罩 ===== */
   #overlay {
@@ -414,7 +419,7 @@
 </head>
 <body>
 <div id="app">
-  <h1>吴一把</h1>
+  <h1>炸毛对决</h1>
 
   <div id="topbar">
     <div id="toplabels">
@@ -468,9 +473,10 @@
     <span id="sndToggle">音效已开</span>
     <span id="restart">重新吵架</span>
   </div>
+  <div id="verTag">炸毛对决 v6.8 · 内测版</div>
 
   <div id="overlay" class="show">
-    <div id="ovTitle">吴一把</div>
+    <div id="ovTitle">炸毛对决</div>
     <div id="ovSub">同一 WiFi 下联机对战，不对外公开<br>一人创建房间，好友输房间码加入<br>2人经典 · 3人大乱斗 · 4人身份局</div>
     <button class="ovBtn" id="btnCreate">创建房间</button>
     <button class="ovBtn" id="btnRejoin" style="display:none">回到房间</button>
@@ -1035,11 +1041,12 @@ setInterval(() => { if (document.visibilityState === 'visible') ensureAlive(); }
 function renderLobby(st) {
   gameKind = 'lobby'; phase = 'lobby'; targeting = false;
   el.btnRejoin.style.display = 'none';
+  const endRow = $('endBtnRow'); if (endRow) endRow.style.display = 'none';
   lastState = st;
   el.overlay.classList.add('show');
   el.pickUI.style.display = 'none';
   el.respUI.style.display = 'none';
-  el.ovTitle.textContent = '吴一把';
+  el.ovTitle.textContent = '炸毛对决';
   el.ovSub.innerHTML = '同一 WiFi 下联机对战，不对外公开<br>2人经典 · 3人大乱斗 · 4人身份局';
   el.btnCreate.style.display = 'none';
   el.btnJoin.parentElement.style.display = 'none';
@@ -1333,6 +1340,7 @@ function hideLobbyBits() {
   el.menuMsg.style.display = 'none';
   el.menuMsg.textContent = '';
   el.btnRejoin.style.display = 'none';
+  const endRow = $('endBtnRow'); if (endRow) endRow.style.display = 'none';
   el.seatList.style.display = 'none';
   if (el.catPick) el.catPick.style.display = 'none';
   el.btnCreate.style.display = 'none';
