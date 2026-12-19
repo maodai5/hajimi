@@ -698,27 +698,51 @@ const server = http.createServer(async (req, res) => {
     const pid = u.searchParams.get('player');
     const room = rooms.get(code);
     if (!room || !room.players[pid]) { res.writeHead(404); res.end(); return; }
+    const wasOffline = !room.players[pid].res && room.phase !== 'over' && room.kind !== 'lobby';
     res.writeHead(200, {
       'Content-Type': 'text/event-stream',
       'Cache-Control': 'no-cache',
       'Connection': 'keep-alive',
+      'X-Accel-Buffering': 'no',
     });
     res.write(':ok\n\n');
     room.players[pid].res = res;
     send(res, { type: 'hello', player: pid, role: room.players[pid].role, state: pub(room) });
+    if (wasOffline) broadcast(room, { type: 'player_online', side: pid });
+    // 心跳：防止手机 Wi-Fi/浏览器掐掉空闲长连接
+    const hb = setInterval(() => {
+      try { if (!res.destroyed) res.write(':ping\n\n'); } catch (e) { /* 连接已断 */ }
+    }, 15000);
     req.on('close', () => {
+      clearInterval(hb);
       const pl = room.players[pid];
       if (pl && pl.res === res) {
         pl.res = null;
         if (room.phase !== 'over' && room.kind !== 'lobby') {
           broadcast(room, { type: 'player_offline', side: pid });
         }
+        // 全员掉线后保留房间一段时间，给人重连窗口（对局 3 分钟，大厅 1 分钟）
+        const keep = room.kind === 'lobby' ? 60000 : 180000;
         setTimeout(() => {
           const r = rooms.get(code);
           if (r && r.seats.every(id => !r.players[id].res)) destroyRoom(code);
-        }, 60000);
+        }, keep);
       }
     });
+    return;
+  }
+
+  if (p === '/api/rejoin') {
+    // 刷新页面/换设备后凭 room + player 身份回到对局
+    const b = await readBody(req);
+    const room = rooms.get(String(b.room || ''));
+    if (!room || !b.player || !room.players[b.player]) {
+      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({ ok: false, err: '房间已解散或身份失效' }));
+      return;
+    }
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+    res.end(JSON.stringify({ ok: true, room: room.code, player: b.player }));
     return;
   }
 
