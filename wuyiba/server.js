@@ -1,5 +1,5 @@
-// 吴一把 · 服务器 v5
-// 2人经典（同时密选）｜3人大乱斗｜4人身份局（主公明置，轮流出招响应制）
+// 吴一把 · 服务器 v6
+// 2人经典 / 3人大乱斗 / 4人身份局 —— 全模式轮流出招响应制 + 随机事件
 // 用法：node server.js
 const http = require('http');
 const fs = require('fs');
@@ -9,34 +9,38 @@ const os = require('os');
 const PORT = process.env.PORT || 3210;
 const ROUND_TIME = 30;      // 出招倒计时
 const RESP_TIME = 10;       // 被攻击者的响应倒计时
-const PICK_TIME = 15;       // 选牌倒计时
-const QI_PER_HISS = 30;
-const QI_PER_HISS_BOHE = 40;
+const PICK_TIME = 25;       // 选牌倒计时（放宽，留时间读卡）
+const QI_PER_HISS = 40;
+const QI_PER_HISS_BOHE = 55;
 const ATK_BASE = 7;
 const ATK_BASE_WULI = 10;
 const QI_FACTOR = 0.4;
-const DODGE_RATE = 0.7;
-const DODGE_QI_AUTO = 30;   // 气势 > 30 必闪
+const DODGE_RATE = 0.3;     // 闪避基础成功率 30%
+const DODGE_QI_AUTO = 70;   // 气势 > 70 必闪
+const DODGE_RATE_NONGWU = 0.15; // 浓雾事件：闪避一律 15%
 const GRUDGE_BONUS = 4;     // 记仇每层 +4
+const DOZE_HEAL = 10;       // 发呆回血
+const DOZE_HEAL_ZHUANGSI = 20; // 装死艺术家：发呆回血翻倍
 const MAX_HP = 100, MAX_QI = 100;
 const LORD_HP_BONUS = 10;   // 家养猫（主公）血量加成
 const MAX_CARDS = 3;
 const CARD_ROUNDS = [1, 4, 7];
+const EVENT_START_ROUND = 10; // 从第 10 轮起，每 3 轮换一个随机事件
 
 // ================= 牌库 =================
 const CARDS = [
-  { id: 'cengceng', name: '猫猫蹭蹭', type: '趣味向', desc: '每回合开始回 2 血' },
-  { id: 'pangruo', name: '胖若两猫', type: '趣味向', desc: '血量上限 +20，并立刻获得 20 血' },
-  { id: 'jiuming', name: '九条命', type: '趣味向', desc: '第一次被打趴时以 10 血原地复活（一局一次）' },
-  { id: 'weiba', name: '尾巴充电', type: '趣味向', desc: '每回合结束气势 +5' },
-  { id: 'bohe', name: '猫薄荷', type: '趣味向', desc: '哈气获得气势 30 → 40' },
-  { id: 'zhuangsi', name: '装死艺术家', type: '趣味向', desc: '发呆不再白给：发呆时回 5 血' },
-  { id: 'maoci', name: '毛刺护体', type: '干扰向', desc: '受到攻击时反弹 30% 伤害' },
-  { id: 'dadao', name: '气势大盗', type: '干扰向', desc: '哈气时顺走气势最高者 15 气势' },
-  { id: 'yinyang', name: '阴阳怪气', type: '干扰向', desc: '其他猫的回血效果减半' },
-  { id: 'wuli', name: '物理超度', type: '干扰向', desc: '攻击基础伤害 7 → 10' },
-  { id: 'qiangpao', name: '抢跑', type: '干扰向', desc: '拿到牌立刻获得 40 气势' },
-  { id: 'jichou', name: '记仇小本本', type: '干扰向', desc: '每次被攻击命中后，你的下一次攻击伤害 +4（可叠加）' },
+  { id: 'cengceng', name: '猫猫蹭蹭', type: '趣味向', desc: '每回合开始回 2 血', short: '每回合 +2 血' },
+  { id: 'pangruo', name: '胖若两猫', type: '趣味向', desc: '血量上限 +20，并立刻获得 20 血', short: '血上限 +20' },
+  { id: 'jiuming', name: '九条命', type: '趣味向', desc: '第一次被打趴时以 10 血原地复活（一局一次）', short: '首次趴下 → 复活' },
+  { id: 'weiba', name: '尾巴充电', type: '趣味向', desc: '每回合结束气势 +5', short: '每回合气势 +5' },
+  { id: 'bohe', name: '猫薄荷', type: '趣味向', desc: '哈气获得气势 40 → 55', short: '哈气势 40 → 55' },
+  { id: 'zhuangsi', name: '装死艺术家', type: '趣味向', desc: '发呆回血 10 → 20', short: '发呆回血 ×2' },
+  { id: 'maoci', name: '毛刺护体', type: '干扰向', desc: '受到攻击时反弹 30% 伤害', short: '受击反伤 30%' },
+  { id: 'dadao', name: '气势大盗', type: '干扰向', desc: '哈气时顺走气势最高者 15 气势', short: '哈气偷 15 气势' },
+  { id: 'yinyang', name: '阴阳怪气', type: '干扰向', desc: '其他猫的回血效果减半', short: '对面回血减半' },
+  { id: 'wuli', name: '物理超度', type: '干扰向', desc: '攻击基础伤害 7 → 10', short: '攻击基础 +3' },
+  { id: 'qiangpao', name: '抢跑', type: '干扰向', desc: '拿到牌立刻获得 40 气势', short: '立刻 +40 气势' },
+  { id: 'jichou', name: '记仇小本本', type: '干扰向', desc: '每次被攻击命中后，你的下一次攻击伤害 +4（可叠加）', short: '被打 → 攻击 +4' },
 ];
 const ARCH_CARDS = {  // 流派 → 卡牌（只用于发牌保底，不广播）
   baozhan: ['bohe', 'qiangpao', 'weiba'],
@@ -46,32 +50,60 @@ const ARCH_CARDS = {  // 流派 → 卡牌（只用于发牌保底，不广播�
   xiaotou: ['dadao', 'bohe'],
 };
 
+// ================= 随机事件池（第 10 轮起每 3 轮换一个） =================
+const EVENTS = [
+  { id: 'qixuetao', name: '气血潮', kind: '增益', desc: '每只猫回合结束时自己回 15 血' },
+  { id: 'dafengtian', name: '大风天', kind: '增益', desc: '攻击伤害 +50%' },
+  { id: 'jifeng', name: '猫薄荷季风', kind: '增益', desc: '哈气获得的气势 +50%' },
+  { id: 'nengliang', name: '能量涌动', kind: '增益', desc: '闪避成功率 30% → 55%' },
+  { id: 'huixiang', name: '回响', kind: '增益', desc: '所有回血效果翻倍' },
+  { id: 'duokuai', name: '大快朵颐', kind: '增益', desc: '发呆回血额外 +8' },
+  { id: 'jixun', name: '猫猫特训营', kind: '增益', desc: '每只猫回合开始时自己气势 +15' },
+  { id: 'cangshi', name: '藏食日', kind: '增益', desc: '事件出现时所有猫立刻回 25 血' },
+  { id: 'guomin', name: '猫毛过敏', kind: '减益', desc: '每只猫回合开始时自己 -5 血' },
+  { id: 'nifeng', name: '逆风局', kind: '减益', desc: '攻击伤害 -30%' },
+  { id: 'nongwu', name: '浓雾', kind: '减益', desc: '闪避成功率一律 15%（必闪失效）' },
+  { id: 'fuzao', name: '心浮气躁', kind: '减益', desc: '每只猫回合结束时自己气势 -30' },
+  { id: 'zhongli', name: '重力异常', kind: '减益', desc: '气势不增加攻击伤害' },
+  { id: 'hongdeng', name: '哈气哑火', kind: '减益', desc: '哈气获得的气势减半' },
+  { id: 'huoguo', name: '猫爪火锅', kind: '减益', desc: '攻击会烫到嘴——攻击者自己受 45% 反伤' },
+  { id: 'manyue', name: '满月之夜', kind: '中立', desc: '闪避成功时额外 +15 气势' },
+  { id: 'liuxing', name: '流星猫雨', kind: '中立', desc: '天降流星，攻击无法被闪避（必闪失效）' },
+  { id: 'xianyu', name: '咸鱼翻身', kind: '中立', desc: '事件出现时血量最低的猫立刻 +30 气势' },
+];
+const EVENT_MAP = Object.fromEntries(EVENTS.map(e => [e.id, e]));
+
 const rooms = new Map();
 
 function genCode() { let c; do { c = String(Math.floor(1000 + Math.random() * 9000)); } while (rooms.has(c)); return c; }
 function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 function cap(v, m) { return Math.max(0, Math.min(m, v)); }
 
-function newPlayer(id, arch) {
+const CAT_IDS = [1, 2, 3, 4];
+
+function newPlayer(id, arch, cat) {
+  const seatNum = parseInt((id || '').replace('M', ''), 10) || 1;
   return {
     id,
     name: ({ M1: '1号猫', M2: '2号猫', M3: '3号猫', M4: '4号猫' })[id] || id,
     res: null,
     arch: arch && ARCH_CARDS[arch] ? arch : '',
+    cat: CAT_IDS.includes(cat) ? cat : (CAT_IDS[(seatNum - 1) % 4]),
     role: null, alive: true,
     hp: MAX_HP, hpMax: MAX_HP, qi: 0,
     cards: [], applied: {}, jiumingUsed: false, grudge: 0,
   };
 }
 
-function createRoom(arch) {
+function createRoom(arch, cat) {
   const code = genCode();
   const room = {
     code, kind: 'lobby',            // lobby | classic | multi
     seats: ['M1'],                  // 加入顺序即座次
-    players: { M1: newPlayer('M1', arch) },
+    players: { M1: newPlayer('M1', arch, cat) },
     mode: 0, phase: 'lobby',
     round: 0, activeId: null, resp: null, afterPickId: null,
+    eventId: null, eventRound: 0,
     actionPicks: {}, cardPicks: {}, offer: {}, refreshed: {},
     timer: null, timeLeft: 0, winner: null,
   };
@@ -86,6 +118,58 @@ function hasC(p, id) { return p.cards.includes(id); }
 function othersAlive(room, p) { return room.seats.map(i => room.players[i]).filter(x => x.alive && x.id !== p.id); }
 function yinyangAgainst(room, p) { return othersAlive(room, p).some(x => hasC(x, 'yinyang')); }
 
+// ================= 事件效果计算 =================
+function atkDamage(room, p) {
+  const base = hasC(p, 'wuli') ? ATK_BASE_WULI : ATK_BASE;
+  let dmg = base + (room.eventId === 'zhongli' ? 0 : p.qi * QI_FACTOR) + p.grudge * GRUDGE_BONUS;
+  if (room.eventId === 'dafengtian') dmg *= 1.5;
+  if (room.eventId === 'nifeng') dmg *= 0.7;
+  return Math.max(1, Math.round(dmg));
+}
+function dodgeInfo(room, T) {
+  const fog = room.eventId === 'nongwu';
+  if (room.eventId === 'liuxing') return { rate: 0, guaranteed: false }; // 流星猫雨：无法闪避
+  return {
+    rate: fog ? DODGE_RATE_NONGWU : (room.eventId === 'nengliang' ? DODGE_RATE + 0.25 : DODGE_RATE),
+    guaranteed: !fog && T.qi > DODGE_QI_AUTO,
+  };
+}
+function healAmount(room, p, base) {
+  let amt = base;
+  if (room.eventId === 'huixiang') amt *= 2;
+  if (room.eventId === 'duokuai' && base >= DOZE_HEAL) amt += 8; // 大快朵颐只加成发呆回血
+  if (yinyangAgainst(room, p)) amt = Math.ceil(amt / 2);
+  return Math.max(0, Math.min(p.hpMax - p.hp, Math.round(amt)));
+}
+function dozeBase(room, p) {
+  return (hasC(p, 'zhuangsi') ? DOZE_HEAL_ZHUANGSI : DOZE_HEAL);
+}
+function maybeRollEvent(room) {
+  if (room.round < EVENT_START_ROUND || (room.round - EVENT_START_ROUND) % 3 !== 0) return;
+  const pool = EVENTS.filter(e => e.id !== room.eventId);
+  const ev = pool[Math.floor(Math.random() * pool.length)];
+  room.eventId = ev.id;
+  room.eventRound = room.round;
+  // 一次性效果：事件登场瞬间结算
+  const fx = [];
+  if (ev.id === 'cangshi') {
+    room.seats.forEach(id => {
+      const p = room.players[id];
+      if (!p.alive) return;
+      const gain = healAmount(room, p, 25);
+      if (gain > 0) { p.hp += gain; fx.push({ type: 'heal', side: id, gain, event: '藏食日' }); }
+    });
+  } else if (ev.id === 'xianyu') {
+    const alive = room.seats.map(i => room.players[i]).filter(p => p.alive);
+    const low = Math.min(...alive.map(p => p.hp));
+    alive.filter(p => p.hp === low).forEach(p => {
+      p.qi = cap(p.qi + 30, MAX_QI);
+      fx.push({ type: 'xianyu', side: p.id, gain: 30 });
+    });
+  }
+  broadcast(room, { type: 'event', event: ev, until: room.round + 2, state: pub(room), events: fx });
+}
+
 function pub(room) {
   const over = room.phase === 'over';
   return {
@@ -94,13 +178,15 @@ function pub(room) {
     round: room.round, activeId: room.activeId,
     resp: room.resp ? { attacker: room.resp.attacker, target: room.resp.target } : null,
     winner: room.winner,
+    event: room.eventId,
+    eventInfo: room.eventId ? { ...(EVENT_MAP[room.eventId] || {}), left: room.eventRound ? room.eventRound + 2 - room.round : 0 } : null,
     picked: Object.fromEntries(room.seats.map(id => [id, !!room.actionPicks[id]])),
     players: room.seats.map(id => {
       const p = room.players[id];
       let role = null;
       if (p.role === 'lord') role = 'lord';           // 主公明置
       else if (over && p.role) role = p.role;          // 结束后全部亮明
-      return { id, name: p.name, alive: p.alive, hp: p.hp, hpMax: p.hpMax, qi: p.qi, cards: [...p.cards], grudge: p.grudge, role, offline: !p.res };
+      return { id, name: p.name, alive: p.alive, hp: p.hp, hpMax: p.hpMax, qi: p.qi, cards: [...p.cards], grudge: p.grudge, role, offline: !p.res, cat: p.cat };
     }),
   };
 }
@@ -155,8 +241,7 @@ function finishPicks(room) {
     if (c === 'pangruo' && !p.applied.pangruo) { p.applied.pangruo = true; p.hpMax += 20; p.hp = Math.min(p.hpMax, p.hp + 20); }
   });
   room.offer = {};
-  if (room.kind === 'classic') classicChoose(room);
-  else beginTurn(room, room.afterPickId);
+  beginTurn(room, room.afterPickId);
 }
 
 // ================= 开局 =================
@@ -168,11 +253,13 @@ function startGame(room) {
     p.cards = []; p.applied = {}; p.jiumingUsed = false; p.grudge = 0;
   });
   room.winner = null; room.round = 0; room.activeId = null; room.resp = null; room.afterPickId = null;
+  room.eventId = null; room.eventRound = 0;
   room.actionPicks = {}; room.cardPicks = {}; room.offer = {}; room.refreshed = {};
   clearInterval(room.timer);
 
   if (joined.length === 2) {
     room.kind = 'classic'; room.mode = 2;
+    room.afterPickId = room.seats[0];
   } else {
     room.kind = 'multi'; room.mode = joined.length;
     if (room.mode === 4) {
@@ -193,18 +280,15 @@ function startGame(room) {
     if (p.res) send(p.res, { type: 'your_role', role: p.role });
   });
 
-  if (joined.length === 2) {
-    classicNext(room);
-  } else {
-    room.round = 1;
-    startPickPhase(room);
-  }
+  room.round = 1;
+  startPickPhase(room);
 }
 
 function resetToLobby(room) {
   clearInterval(room.timer);
   room.kind = 'lobby'; room.phase = 'lobby'; room.mode = 0; room.winner = null;
   room.round = 0; room.activeId = null; room.resp = null; room.afterPickId = null;
+  room.eventId = null; room.eventRound = 0;
   room.actionPicks = {}; room.cardPicks = {}; room.offer = {}; room.refreshed = {};
   room.seats.forEach(id => {
     const p = room.players[id];
@@ -214,42 +298,7 @@ function resetToLobby(room) {
   broadcast(room, { type: 'lobby', state: pub(room) });
 }
 
-// ================= 双人经典（同时密选） =================
-function classicNext(room) {
-  room.round++;
-  const [aId, bId] = [room.seats[0], room.seats[1]];
-  const A = room.players[aId], B = room.players[bId];
-  room.actionPicks = {};
-  const needPick = room.round % 3 === 1
-    && A.cards.length < MAX_CARDS && B.cards.length < MAX_CARDS
-    && CARDS.some(c => !A.cards.includes(c.id) && !B.cards.includes(c.id));
-  if (needPick) startPickPhase(room);
-  else classicChoose(room);
-}
-
-function classicChoose(room) {
-  room.phase = 'choosing';
-  room.actionPicks = {};
-  room.timeLeft = ROUND_TIME;
-  const regen = [];
-  [room.seats[0], room.seats[1]].forEach(id => {
-    const p = room.players[id];
-    if (hasC(p, 'cengceng')) {
-      const gain = yinyangAgainst(room, p) ? 1 : 2;
-      const before = p.hp;
-      p.hp = Math.min(p.hpMax, before + gain);
-      if (p.hp > before) regen.push({ side: id, gain: p.hp - before });
-    }
-  });
-  broadcast(room, { type: 'round', round: room.round, time: ROUND_TIME, state: pub(room), regen });
-  clearInterval(room.timer);
-  room.timer = setInterval(() => {
-    room.timeLeft--;
-    if (room.timeLeft <= 0) { clearInterval(room.timer); classicSettle(room, '时间到！'); }
-    else broadcast(room, { type: 'tick', t: room.timeLeft });
-  }, 1000);
-}
-
+// ================= 通用结算辅助 =================
 function lethal(room, p, events) {
   if (p.hp > 0 || !p.alive) return;
   if (hasC(p, 'jiuming') && !p.jiumingUsed) {
@@ -261,93 +310,7 @@ function lethal(room, p, events) {
   }
 }
 
-function classicSettle(room, prefix) {
-  if (room.phase !== 'choosing') return;
-  room.phase = 'settling';
-  clearInterval(room.timer);
-  const ids = [room.seats[0], room.seats[1]];
-  const events = [];
-
-  // 哈气
-  ids.forEach(id => {
-    const p = room.players[id];
-    if (room.actionPicks[id] !== 'hiss') return;
-    const gain = hasC(p, 'bohe') ? QI_PER_HISS_BOHE : QI_PER_HISS;
-    p.qi = cap(p.qi + gain, MAX_QI);
-    let steal = 0;
-    if (hasC(p, 'dadao')) {
-      const o = room.players[ids.find(x => x !== id)];
-      steal = Math.min(15, o.qi); o.qi -= steal; p.qi = cap(p.qi + steal, MAX_QI);
-    }
-    events.push({ type: 'hiss', side: id, gain, qi: p.qi, steal });
-  });
-
-  // 闪避判定
-  const dodges = {};
-  ids.forEach(id => {
-    if (room.actionPicks[id] !== 'dodge') return;
-    const p = room.players[id];
-    const guaranteed = p.qi > DODGE_QI_AUTO;
-    const success = guaranteed || Math.random() < DODGE_RATE;
-    dodges[id] = success;
-    events.push({ type: 'dodge', side: id, success, guaranteed });
-  });
-
-  // 攻击
-  ids.forEach(id => {
-    if (room.actionPicks[id] !== 'atk') return;
-    const p = room.players[id];
-    const opp = room.players[ids.find(x => x !== id)];
-    const grudge = p.grudge * GRUDGE_BONUS;
-    const base = hasC(p, 'wuli') ? ATK_BASE_WULI : ATK_BASE;
-    const dmg = Math.round(base + p.qi * QI_FACTOR + grudge);
-    p.qi = 0; p.grudge = 0;
-    if (dodges[opp.id]) { events.push({ type: 'atk', side: id, target: opp.id, dmg: 0, dodged: true, grudge }); return; }
-    opp.hp = Math.max(0, opp.hp - dmg);
-    opp.grudge += 1;
-    let reflect = 0;
-    if (hasC(opp, 'maoci') && dmg > 0) { reflect = Math.max(1, Math.round(dmg * 0.3)); p.hp = Math.max(0, p.hp - reflect); }
-    events.push({ type: 'atk', side: id, target: opp.id, dmg, reflect, grudge });
-    lethal(room, opp, events);
-    if (reflect > 0) lethal(room, p, events);
-  });
-
-  // 发呆
-  ids.forEach(id => {
-    if (room.actionPicks[id]) return;
-    const p = room.players[id];
-    events.push({ type: 'doze', side: id });
-    if (hasC(p, 'zhuangsi')) {
-      const amt = yinyangAgainst(room, p) ? 2 : 5;
-      const before = p.hp;
-      p.hp = Math.min(p.hpMax, before + amt);
-      events.push({ type: 'heal', side: id, gain: p.hp - before, silent: true });
-    }
-  });
-
-  // 尾巴充电
-  ids.forEach(id => {
-    const p = room.players[id];
-    if (hasC(p, 'weiba') && p.alive) {
-      const before = p.qi;
-      p.qi = cap(before + 5, MAX_QI);
-      if (p.qi > before) events.push({ type: 'charge', side: id, gain: p.qi - before, qi: p.qi });
-    }
-  });
-
-  broadcast(room, { type: 'settle', events, state: pub(room), prefix: prefix || '' });
-  setTimeout(() => {
-    if (room.phase !== 'settling') return;
-    const dead = ids.filter(id => room.players[id].hp <= 0);
-    if (dead.length) {
-      room.phase = 'over';
-      room.winner = dead.length === 2 ? 'draw' : ids.find(id => !dead.includes(id));
-      broadcast(room, { type: 'over', winner: room.winner, state: pub(room) });
-    } else classicNext(room);
-  }, 2600);
-}
-
-// ================= 多人（轮流出招响应制） =================
+// ================= 多人（轮流出招响应制，经典双人同样走这套引擎） =================
 function beginTurn(room, pid) {
   const p = room.players[pid];
   if (!p || !p.alive) { multiNext(room, pid); return; }
@@ -356,11 +319,23 @@ function beginTurn(room, pid) {
   room.phase = 'choosing';
   room.timeLeft = ROUND_TIME;
   const events = [];
+  // 事件：回合开始结算
+  if (room.eventId === 'guomin' && p.alive && p.hp > 1) {
+    const dot = Math.min(5, p.hp - 1);
+    p.hp -= dot;
+    events.push({ type: 'dot', side: pid, dmg: dot, event: '猫毛过敏' });
+  }
+  if (room.eventId === 'jixun' && p.alive && p.qi < MAX_QI) {
+    const gain = Math.min(15, MAX_QI - p.qi);
+    p.qi += gain;
+    events.push({ type: 'jixun', side: pid, gain });
+  }
   if (hasC(p, 'cengceng')) {
-    const gain = yinyangAgainst(room, p) ? 1 : 2;
-    const before = p.hp;
-    p.hp = Math.min(p.hpMax, before + gain);
-    if (p.hp > before) events.push({ type: 'heal', side: pid, gain: p.hp - before, silent: true });
+    const gain = healAmount(room, p, 2);
+    if (gain > 0) {
+      p.hp += gain;
+      events.push({ type: 'heal', side: pid, gain, silent: true });
+    }
   }
   broadcast(room, { type: 'turn', activeId: pid, time: ROUND_TIME, state: pub(room), events });
   clearInterval(room.timer);
@@ -381,11 +356,10 @@ function multiDoze(room) {
   clearInterval(room.timer);
   const p = room.players[room.activeId];
   const events = [{ type: 'doze', side: p.id }];
-  if (hasC(p, 'zhuangsi')) {
-    const amt = yinyangAgainst(room, p) ? 2 : 5;
-    const before = p.hp;
-    p.hp = Math.min(p.hpMax, before + amt);
-    events.push({ type: 'heal', side: p.id, gain: p.hp - before, silent: true });
+  const gain = healAmount(room, p, dozeBase(room, p));
+  if (gain > 0) {
+    p.hp += gain;
+    events.push({ type: 'heal', side: p.id, gain, silent: true });
   }
   endTurnCommon(room, p, events);
 }
@@ -395,6 +369,16 @@ function endTurnCommon(room, actor, events) {
     const before = actor.qi;
     actor.qi = cap(before + 5, MAX_QI);
     if (actor.qi > before) events.push({ type: 'charge', side: actor.id, gain: actor.qi - before, qi: actor.qi });
+  }
+  // 事件：回合结束结算
+  if (actor.alive && room.eventId === 'qixuetao') {
+    const gain = healAmount(room, actor, 15);
+    if (gain > 0) { actor.hp += gain; events.push({ type: 'heal', side: actor.id, gain, event: '气血潮', silent: true }); }
+  }
+  if (actor.alive && room.eventId === 'fuzao' && actor.qi > 0) {
+    const loss = Math.min(30, actor.qi);
+    actor.qi -= loss;
+    events.push({ type: 'fuzao', side: actor.id, loss });
   }
   broadcast(room, { type: 'settle', events, state: pub(room) });
   setTimeout(() => { if (room.phase === 'settling') multiNext(room, actor.id); }, 1800);
@@ -410,7 +394,10 @@ function multiNext(room, fromId) {
     if (cand.alive) { nextId = room.seats[idx]; wrapped = idx <= startIdx; break; }
   }
   if (!nextId) return;
-  if (wrapped) room.round++;
+  if (wrapped) {
+    room.round++;
+    maybeRollEvent(room);
+  }
   if (wrapped && CARD_ROUNDS.includes(room.round)) {
     const anyEligible = room.seats.some(id => {
       const p = room.players[id];
@@ -422,6 +409,12 @@ function multiNext(room, fromId) {
 }
 
 function victoryCheck(room) {
+  if (room.kind === 'classic') {
+    const alive = room.seats.map(i => room.players[i]).filter(p => p.alive);
+    if (alive.length === 0) return 'draw';
+    if (alive.length === 1) return alive[0].id;
+    return null;
+  }
   if (room.kind !== 'multi') return null;
   const alive = room.seats.map(i => room.players[i]).filter(p => p.alive);
   if (room.mode === 4) {
@@ -449,9 +442,13 @@ function resolveAttack(room, dodge) {
   const r = room.resp; room.resp = null;
   const A = room.players[r.attacker], T = room.players[r.target];
   const events = [];
-  const guaranteed = T.qi > DODGE_QI_AUTO;
-  const success = dodge && (guaranteed || Math.random() < DODGE_RATE);
-  if (dodge) events.push({ type: 'dodge', side: T.id, success, guaranteed });
+  const di = dodgeInfo(room, T);
+  const success = dodge && (di.guaranteed || Math.random() < di.rate);
+  if (dodge) events.push({ type: 'dodge', side: T.id, success, guaranteed: di.guaranteed });
+  if (success && room.eventId === 'manyue') {
+    T.qi = cap(T.qi + 15, MAX_QI);
+    events.push({ type: 'manyue', side: T.id, gain: 15 });
+  }
   if (success) {
     events.push({ type: 'atk', side: A.id, target: T.id, dmg: 0, dodged: true, grudge: r.grudge });
   } else {
@@ -462,9 +459,16 @@ function resolveAttack(room, dodge) {
       reflect = Math.max(1, Math.round(r.dmg * 0.3));
       A.hp = Math.max(0, A.hp - reflect);
     }
+    // 猫爪火锅：攻击会被烫，攻击者自己受 45% 反伤
+    let burn = 0;
+    if (room.eventId === 'huoguo' && r.dmg > 0 && A.alive) {
+      burn = Math.max(1, Math.round(r.dmg * 0.45));
+      A.hp = Math.max(0, A.hp - burn);
+      events.push({ type: 'burn', side: A.id, dmg: burn, event: '猫爪火锅' });
+    }
     events.push({ type: 'atk', side: A.id, target: T.id, dmg: r.dmg, reflect, grudge: r.grudge });
     lethal(room, T, events);
-    if (reflect > 0 && A.hp <= 0) lethal(room, A, events);
+    if ((reflect > 0 || burn > 0) && A.hp <= 0) lethal(room, A, events);
   }
   const winner = victoryCheck(room);
   if (winner) { broadcast(room, { type: 'settle', events, state: pub(room) }); gameOver(room, winner); return; }
@@ -490,9 +494,22 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
+  // 猫猫立绘等静态资源（仅限 assets 目录）
+  if (p.startsWith('/assets/')) {
+    const file = path.normalize(path.join(__dirname, p));
+    if (!file.startsWith(path.join(__dirname, 'assets'))) { res.writeHead(403); res.end(); return; }
+    try {
+      const data = fs.readFileSync(file);
+      const mime = p.endsWith('.png') ? 'image/png' : p.endsWith('.jpg') ? 'image/jpeg' : 'application/octet-stream';
+      res.writeHead(200, { 'Content-Type': mime, 'Cache-Control': 'public, max-age=86400' });
+      res.end(data);
+    } catch (e) { res.writeHead(404); res.end('not found'); }
+    return;
+  }
+
   if (p === '/api/create') {
     const body = await readBody(req);
-    const room = createRoom(body.arch);
+    const room = createRoom(body.arch, body.cat);
     res.writeHead(200, { 'Content-Type': 'application/json' });
     res.end(JSON.stringify({ ok: true, room: room.code, player: 'M1' }));
     return;
@@ -506,12 +523,26 @@ const server = http.createServer(async (req, res) => {
     if (room.phase !== 'lobby') { res.end(JSON.stringify({ ok: false, err: '这局已经开打了，等下一局吧' })); return; }
     if (room.seats.length >= 4) { res.end(JSON.stringify({ ok: false, err: '房间满员了（最多 4 只猫）' })); return; }
     const id = 'M' + (room.seats.length + 1);
-    const pl = newPlayer(id, body.arch);
+    const pl = newPlayer(id, body.arch, body.cat);
     pl.joined = true;
     room.players[id] = pl;
     room.seats.push(id);
     broadcast(room, { type: 'lobby', state: pub(room) });
     res.end(JSON.stringify({ ok: true, room: room.code, player: id }));
+    return;
+  }
+
+  if (p === '/api/set_cat') {
+    const body = await readBody(req);
+    const room = rooms.get(String(body.room || ''));
+    const pid = body.player;
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    if (!room || !room.players[pid]) { res.end(JSON.stringify({ ok: false, err: 'bad request' })); return; }
+    if (room.phase !== 'lobby') { res.end(JSON.stringify({ ok: false, err: '开打后不能换猫了' })); return; }
+    if (!CAT_IDS.includes(body.cat)) { res.end(JSON.stringify({ ok: false, err: '没有这只猫' })); return; }
+    room.players[pid].cat = body.cat;
+    broadcast(room, { type: 'lobby', state: pub(room) });
+    res.end(JSON.stringify({ ok: true }));
     return;
   }
 
@@ -572,29 +603,17 @@ const server = http.createServer(async (req, res) => {
     if (!room || !room.players[pid]) { res.end(JSON.stringify({ ok: false, err: 'bad request' })); return; }
     const me = room.players[pid];
 
-    if (room.kind === 'classic') {
-      if (room.phase !== 'choosing' || room.actionPicks[pid] || !['atk', 'hiss', 'dodge'].includes(act)) {
-        res.end(JSON.stringify({ ok: false, err: '现在不能出招' })); return;
-      }
-      room.actionPicks[pid] = act;
-      broadcast(room, { type: 'picked', side: pid, state: pub(room) });
-      res.end(JSON.stringify({ ok: true }));
-      const [aId, bId] = [room.seats[0], room.seats[1]];
-      if (room.actionPicks[aId] && room.actionPicks[bId]) classicSettle(room);
-      return;
-    }
-
-    // multi
+    // 多人 / 经典（同一套轮流出招引擎）
     if (room.phase !== 'choosing' || room.activeId !== pid || !['atk', 'hiss', 'doze'].includes(act)) {
       res.end(JSON.stringify({ ok: false, err: '现在轮不到你出招' })); return;
     }
     if (act === 'atk') {
-      const target = String(body.target || '');
+      let target = String(body.target || '');
+      if (room.kind === 'classic') target = room.seats.find(x => x !== pid); // 经典模式对手唯一
       const T = room.players[target];
       if (!T || !T.alive || target === pid) { res.end(JSON.stringify({ ok: false, err: '选个活着的对手再攻击' })); return; }
       const grudge = me.grudge * GRUDGE_BONUS;
-      const base = hasC(me, 'wuli') ? ATK_BASE_WULI : ATK_BASE;
-      const dmg = Math.round(base + me.qi * QI_FACTOR + grudge);
+      const dmg = atkDamage(room, me);
       me.qi = 0; me.grudge = 0;
       room.resp = { attacker: pid, target, dmg, grudge };
       room.phase = 'responding';
@@ -613,7 +632,9 @@ const server = http.createServer(async (req, res) => {
       room.phase = 'settling';
       clearInterval(room.timer);
       const events = [];
-      const gain = hasC(me, 'bohe') ? QI_PER_HISS_BOHE : QI_PER_HISS;
+      let gain = hasC(me, 'bohe') ? QI_PER_HISS_BOHE : QI_PER_HISS;
+      if (room.eventId === 'jifeng') gain = Math.round(gain * 1.5); // 猫薄荷季风
+      if (room.eventId === 'hongdeng') gain = Math.floor(gain / 2); // 哈气哑火
       me.qi = cap(me.qi + gain, MAX_QI);
       let steal = 0, stealFrom = null;
       if (hasC(me, 'dadao')) {
@@ -639,7 +660,7 @@ const server = http.createServer(async (req, res) => {
     const room = rooms.get(String(body.room || ''));
     const pid = body.player;
     res.writeHead(200, { 'Content-Type': 'application/json' });
-    if (!room || room.kind !== 'multi' || room.phase !== 'responding' || !room.resp) {
+    if (!room || room.phase !== 'responding' || !room.resp) {
       res.end(JSON.stringify({ ok: false, err: '现在不需要响应' })); return;
     }
     if (pid !== room.resp.target) { res.end(JSON.stringify({ ok: false, err: '被打的不是你' })); return; }

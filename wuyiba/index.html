@@ -61,8 +61,9 @@
     display: flex; align-items: flex-end; justify-content: space-between;
     padding: 0 6px 4px;
   }
-  .cat-wrap { width: 45%; position: relative; }
-  .cat-wrap svg { width: 100%; height: auto; max-height: 30vh; display: block; }
+  .cat-wrap { width: 45%; position: relative; transition: transform .35s ease; }
+  .cat-wrap svg, .mcat svg, .cat-img { width: 100%; height: auto; max-height: 30vh; display: block; }
+  .cat-img { object-fit: contain; user-select: none; -webkit-user-drag: none; }
   #dots {
     position: absolute; left: 50%; top: 40%; transform: translateX(-50%);
     font-size: 30px; letter-spacing: 6px; color: #ccc; font-weight: bold;
@@ -84,23 +85,29 @@
   @keyframes tgtPulse { 50% { box-shadow: 0 0 0 2px #7cff6b, 0 0 16px rgba(124,255,107,.5); } }
   .mcat.dead { opacity: .3; filter: grayscale(1); }
 
-  .lungeL { animation: lungeL .55s ease-in-out; }
+  .lungeL { animation: lungeL .62s cubic-bezier(.36,.07,.19,.97); }
   @keyframes lungeL {
-    0% { transform: translateX(0); }
-    45% { transform: translateX(110px) scale(1.06) rotate(-4deg); }
-    100% { transform: translateX(0); }
+    0% { transform: translateX(0) scale(1); }
+    18% { transform: translateX(-18px) scale(.95) rotate(2deg); }
+    45% { transform: translateX(118px) scale(1.1) rotate(-6deg); }
+    62% { transform: translateX(104px) scale(1.06) rotate(-3deg); }
+    100% { transform: translateX(0) scale(1); }
   }
-  .lungeR { animation: lungeR .55s ease-in-out; }
+  .lungeR { animation: lungeR .62s cubic-bezier(.36,.07,.19,.97); }
   @keyframes lungeR {
-    0% { transform: translateX(0); }
-    45% { transform: translateX(-110px) scale(1.06) rotate(4deg); }
-    100% { transform: translateX(0); }
+    0% { transform: translateX(0) scale(1); }
+    18% { transform: translateX(18px) scale(.95) rotate(-2deg); }
+    45% { transform: translateX(-118px) scale(1.1) rotate(6deg); }
+    62% { transform: translateX(-104px) scale(1.06) rotate(3deg); }
+    100% { transform: translateX(0) scale(1); }
   }
   .puff { animation: puff .85s ease-out; }
   @keyframes puff {
     0% { transform: scale(1); }
-    30% { transform: scale(1.2) translateY(-4px); }
-    55% { transform: scale(1.14); }
+    22% { transform: scale(.92) translateY(2px); }
+    40% { transform: scale(1.22) translateY(-5px); }
+    60% { transform: scale(1.12); }
+    80% { transform: scale(1.16) translateY(-2px); }
     100% { transform: scale(1); }
   }
   .happy { animation: happy .8s ease-in-out; }
@@ -120,6 +127,103 @@
   }
   .doze { animation: doze 1.2s ease-in-out infinite; }
   @keyframes doze { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(3px) rotate(1.5deg); } }
+  .shake { animation: shake .18s linear infinite; }
+  @keyframes shake {
+    0%, 100% { transform: translate(0, 0) rotate(0); }
+    25% { transform: translate(1.5px, -1px) rotate(-1deg); }
+    50% { transform: translate(-1.5px, 1px) rotate(1deg); }
+    75% { transform: translate(1px, 1px) rotate(-.5deg); }
+  }
+  .fall { animation: fall .9s ease-in forwards; }
+  @keyframes fall {
+    0% { transform: rotate(0); }
+    55% { transform: rotate(12deg) translateY(4px); }
+    100% { transform: rotate(16deg) translateY(9px); filter: grayscale(.7); opacity: .7; }
+  }
+  .pop { animation: pop .6s cubic-bezier(.2,1.6,.4,1); }
+  @keyframes pop { 0% { transform: scale(.3); opacity: 0; } 60% { transform: scale(1.15); opacity: 1; } 100% { transform: scale(1); } }
+
+  /* ===== 待机动画：呼吸 / 眨眼 / 摇尾 ===== */
+  @keyframes breathe { 0%, 100% { transform: translateY(0) scaleY(1); } 50% { transform: translateY(1px) scaleY(1.02); } }
+  .cat-wrap svg, .mcat svg, .cat-img { animation: breathe 2.8s ease-in-out infinite; }
+  .eye { animation: blink 4.2s infinite; transform-box: fill-box; transform-origin: center; }
+  @keyframes blink { 0%, 90%, 100% { transform: scaleY(1); } 94%, 97% { transform: scaleY(.12); } }
+  .tail, .tail-r { transform-box: fill-box; animation: tailSway 3.6s ease-in-out infinite; }
+  .tail { transform-origin: 100% 100%; }
+  .tail-r { transform-origin: 0% 100%; }
+  @keyframes tailSway { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(7deg); } }
+
+  /* ===== 闪避 / 挥爪 ===== */
+  .dodgeMove { animation: dodgeMove .65s ease-in-out; }
+  @keyframes dodgeMove {
+    0% { transform: translateX(0); opacity: 1; filter: none; }
+    35% { transform: translateX(44px) rotate(5deg); opacity: .4; filter: blur(2px); }
+    100% { transform: translateX(0); opacity: 1; filter: none; }
+  }
+  .slash { position: absolute; width: 84px; height: 84px; z-index: 7; pointer-events: none; animation: slashFade .55s ease-out forwards; }
+  .slash .sl { stroke-dasharray: 70; stroke-dashoffset: 70; animation: slashDraw .28s ease-out forwards; }
+  .slash .sl:nth-child(2) { animation-delay: .06s; }
+  .slash .sl:nth-child(3) { animation-delay: .12s; }
+  @keyframes slashDraw { to { stroke-dashoffset: 0; } }
+  @keyframes slashFade { 0%, 55% { opacity: 1; } 100% { opacity: 0; } }
+
+  /* ===== 粒子特效（尘土/星光/Zzz/星星/怒符号/音波） ===== */
+  .fx-node { position: absolute; pointer-events: none; z-index: 8; }
+  .fx-dust { width: 72px; height: 30px; }
+  .fx-dust i { position: absolute; bottom: 0; width: 11px; height: 11px; border-radius: 50%;
+    background: #8f8f8f; animation: dustPuff .65s ease-out forwards; }
+  .fx-dust i:nth-child(1) { left: 0; }
+  .fx-dust i:nth-child(2) { left: 26px; width: 15px; height: 15px; animation-delay: .09s; }
+  .fx-dust i:nth-child(3) { left: 52px; width: 9px; height: 9px; animation-delay: .18s; }
+  @keyframes dustPuff { 0% { transform: translateY(0) scale(.4); opacity: .9; }
+    100% { transform: translateY(-16px) scale(1.3); opacity: 0; } }
+  .fx-sparkle b { position: absolute; color: #7cff6b; font-weight: bold;
+    text-shadow: 0 0 8px rgba(124,255,107,.9); animation: sparkUp .95s ease-out forwards; }
+  @keyframes sparkUp { 0% { transform: translateY(8px) scale(.4) rotate(0); opacity: 0; }
+    30% { opacity: 1; } 100% { transform: translateY(-46px) scale(1.15) rotate(160deg); opacity: 0; } }
+  .fx-zzz b { position: absolute; color: #b9b9b9; font-family: "KaiTi", "楷体", serif; font-weight: bold;
+    animation: zUp 1.25s ease-out forwards; }
+  @keyframes zUp { 0% { transform: translateY(6px) scale(.5); opacity: 0; }
+    35% { opacity: .95; } 100% { transform: translateY(-44px) scale(1.25) rotate(10deg); opacity: 0; } }
+  .fx-stars span { position: absolute; color: #ffcf70; font-size: 18px;
+    text-shadow: 0 1px 4px rgba(0,0,0,.6); }
+  .fx-stars { animation: starsSpin .85s ease-out forwards; }
+  .fx-stars span:nth-child(1) { left: 0; top: 6px; font-size: 20px; }
+  .fx-stars span:nth-child(2) { left: 26px; top: -4px; font-size: 15px; }
+  .fx-stars span:nth-child(3) { left: 46px; top: 8px; font-size: 12px; }
+  @keyframes starsSpin { 0% { transform: rotate(0) translateY(0); opacity: 0; }
+    18% { opacity: 1; } 100% { transform: rotate(240deg) translateY(-8px); opacity: 0; } }
+  .fx-angry { width: 50px; height: 40px; animation: angryFade .85s ease-out forwards; }
+  .fx-angry span { position: absolute; color: #ff5a4e; font-weight: bold; font-size: 18px;
+    animation: angryPulse .45s ease-in-out infinite; }
+  .fx-angry span:nth-child(1) { left: 0; top: 0; }
+  .fx-angry span:nth-child(2) { left: 22px; top: 16px; font-size: 14px; animation-delay: .12s; }
+  @keyframes angryPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.4); } }
+  @keyframes angryFade { 0%, 60% { opacity: 1; } 100% { opacity: 0; } }
+  .fx-wave { width: 56px; height: 44px; }
+  .fx-wave path { stroke: #f2f2f2; stroke-width: 3; fill: none; stroke-linecap: round;
+    animation: waveOut .85s ease-out forwards; opacity: 0; }
+  .fx-wave path:nth-child(2) { animation-delay: .14s; }
+  .fx-wave path:nth-child(3) { animation-delay: .28s; }
+  @keyframes waveOut { 0% { opacity: 0; transform: scale(.5); } 30% { opacity: .9; }
+    100% { opacity: 0; transform: scale(1.35); } }
+
+  /* 耳朵偶尔抖一抖 */
+  .ear, .ear-r { transform-box: fill-box; transform-origin: 50% 100%; }
+  .ear { animation: earTwitch 5.2s ease-in-out infinite; }
+  .ear-r { animation: earTwitch 6.1s ease-in-out infinite .9s; }
+  @keyframes earTwitch { 0%, 86%, 100% { transform: rotate(0); }
+    90% { transform: rotate(-9deg); } 94% { transform: rotate(5deg); } }
+
+  /* ===== 随机事件横幅 ===== */
+  #eventBar {
+    display: none; margin: 4px auto 0; max-width: 96%;
+    font-size: clamp(12px, 3.4vw, 14px); font-family: "KaiTi", "楷体", serif;
+    color: #ffcf70; background: #3a3226; border: 1px solid #ffb020;
+    border-radius: 10px; padding: 3px 10px; text-align: center;
+  }
+  #eventBar.gain { color: #7cff6b; border-color: #7cff6b; background: #263226; }
+  #eventBar.loss { color: #ff8a7a; border-color: #ff8a7a; background: #332626; }
 
   /* 气泡 */
   .bubble {
@@ -212,6 +316,21 @@
   /* ===== 大厅座位 ===== */
   #seatList { display: none; margin: 10px 0 4px; font-size: 15px; line-height: 1.9; color: #ddd; }
   #seatList .stitle { color: #ffb020; font-family: "KaiTi", "楷体", serif; font-size: 17px; margin-bottom: 4px; }
+  #catPick { display: none; margin: 2px 0 8px; }
+  #catPick .stitle { color: #ffb020; font-family: "KaiTi", "楷体", serif; font-size: 15px; margin-bottom: 6px; text-align: center; }
+  #catRow { display: flex; gap: 6px; justify-content: center; }
+  .cat-pick {
+    width: 24%; max-width: 92px; cursor: pointer; border-radius: 12px;
+    border: 2px solid #444; background: #262626; padding: 4px 2px 2px;
+    transition: border-color .15s, background .15s, transform .15s;
+  }
+  .cat-pick img { width: 100%; display: block; pointer-events: none; }
+  .cat-pick .cp-name { font-size: 11px; color: #bbb; text-align: center; margin-top: 1px; }
+  .cat-pick.sel { border-color: #ffb020; background: #332b1c; transform: translateY(-2px); }
+  .cat-pick.sel .cp-name { color: #ffcf70; }
+  .cat-pick.taken { opacity: .45; }
+  .flipbox { width: 100%; }
+  .flipbox.flip { transform: scaleX(-1); }
 
   /* ===== 响应面板 ===== */
   #respUI { width: 100%; display: none; flex-direction: column; align-items: center; }
@@ -234,7 +353,7 @@
   .pick-card .pc-name { font-family: "KaiTi", "楷体", serif; font-size: 17px; margin: 4px 0; }
   .pick-card.t-harass .pc-name { color: #ff8a7a; }
   .pick-card.t-fun .pc-name { color: #ffcf70; }
-  .pick-card .pc-desc { font-size: 12px; color: #ccc; line-height: 1.55; }
+  .pick-card .pc-desc { font-size: 13px; color: #ddd; line-height: 1.5; }
   .pick-card.arch-match { border-color: #7cff6b; box-shadow: 0 0 10px rgba(124,255,107,.45); position: relative; }
   .pick-card.arch-match::after {
     content: '流派'; position: absolute; top: -9px; right: -6px;
@@ -311,22 +430,12 @@
   </div>
 
   <div id="status">先创建房间，喊好友进来</div>
+  <div id="eventBar"></div>
 
   <div id="stage">
     <div class="cat-wrap" id="wrapL">
       <div class="bubble" id="bubbleL"></div>
-      <svg viewBox="0 0 240 200" fill="none" stroke="#f2f2f2" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M32 156 C 12 148, 10 122, 30 118"/>
-        <path d="M46 160 C 40 120, 66 90, 118 90 C 170 90, 196 120, 190 160 C 188 174, 160 180, 118 180 C 76 180, 48 174, 46 160 Z"/>
-        <path d="M70 104 L 58 60 L 102 84 Z" fill="#262626"/>
-        <path d="M166 104 L 178 60 L 134 84 Z" fill="#262626"/>
-        <path d="M84 122 L 102 128 L 84 134"/>
-        <path d="M152 122 L 134 128 L 152 134"/>
-        <path d="M100 150 Q 107 144 114 150 Q 121 144 128 150"/>
-        <path d="M90 179 Q 98 171 106 179"/>
-        <path d="M130 179 Q 138 171 146 179"/>
-        <path d="M36 188 L 200 188"/>
-      </svg>
+      <div class="flipbox"><img class="cat-img" id="imgL" src="assets/cat1.png" data-normal="assets/cat1.png" data-parch="assets/cat1_arch.png" data-patk="assets/cat1_atk.png" data-pdodge="assets/cat1_dodge.png" data-phurt="assets/cat1_hurt.png" data-phiss="assets/cat1_hiss.png" data-facewant="R" alt="左边的猫"></div>
       <div class="card-chips" id="chipsL"></div>
       <div class="qibar-box">
         <div class="qi-label"><span>气势</span><span id="qiNumL">0</span></div>
@@ -338,22 +447,7 @@
 
     <div class="cat-wrap" id="wrapR">
       <div class="bubble" id="bubbleR"></div>
-      <svg viewBox="0 0 240 200" fill="none" stroke="#f2f2f2" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M208 158 C 228 150, 230 126, 210 122"/>
-        <path d="M50 162 C 44 122, 70 92, 120 92 C 170 92, 196 122, 190 162 C 188 176, 160 182, 120 182 C 80 182, 52 176, 50 162 Z"/>
-        <path d="M76 106 L 60 50 L 108 82 Z" fill="#262626"/>
-        <path d="M164 106 L 180 50 L 132 82 Z" fill="#262626"/>
-        <path d="M102 102 Q 120 97 138 102"/>
-        <path d="M104 108 Q 120 103 136 108"/>
-        <circle cx="88" cy="126" r="13"/>
-        <circle cx="152" cy="126" r="13"/>
-        <circle cx="91" cy="124" r="5" fill="#f2f2f2" stroke="none"/>
-        <circle cx="155" cy="124" r="5" fill="#f2f2f2" stroke="none"/>
-        <path d="M106 154 Q 120 166 134 154"/>
-        <path d="M92 181 Q 100 173 108 181"/>
-        <path d="M132 181 Q 140 173 148 181"/>
-        <path d="M40 190 L 200 190"/>
-      </svg>
+      <div class="flipbox"><img class="cat-img" id="imgR" src="assets/cat2.png" data-normal="assets/cat2.png" data-parch="assets/cat2_arch.png" data-patk="assets/cat2_atk.png" data-pdodge="assets/cat2_dodge.png" data-phurt="assets/cat2_hurt.png" data-phiss="assets/cat2_hiss.png" data-facewant="L" alt="右边的猫"></div>
       <div class="card-chips" id="chipsR"></div>
       <div class="qibar-box">
         <div class="qi-label"><span>气势</span><span id="qiNumR">0</span></div>
@@ -385,6 +479,10 @@
     </div>
     <div id="menuMsg"></div>
     <div id="seatList"></div>
+    <div id="catPick">
+      <div class="stitle">选你的猫（也能随时换）</div>
+      <div id="catRow"></div>
+    </div>
     <button class="ovBtn" id="btnStart" style="display:none">开战</button>
     <button class="ovBtn" id="btnGuide" style="margin-top: 2px;">流派图鉴</button>
 
@@ -417,7 +515,7 @@
           <h3>闪避游击流<em>防守反击</em></h3>
           <button class="arch-pick" data-arch="shanbi">选这个流派</button>
           <div class="g-cards"><span>闪避</span><span>任意气势来源</span></div>
-          <p>气势超过 30 就进入「必闪」状态：物理免疫，攻击还疼（气势不因闪避消耗）。攻防一体。</p>
+          <p>气势超过 70 就进入「必闪」状态：物理免疫，攻击还疼（气势不因闪避消耗）。平时闪避是 30% 概率的博弈。</p>
           <p class="g-foe">天敌：对面不攻击你而是对攒气势——必闪状态毫无收益。</p>
         </div>
         <div class="guide-item">
@@ -431,7 +529,7 @@
           <h3>奶猫苟活流<em>拖后期</em></h3>
           <button class="arch-pick" data-arch="naicat">选这个流派</button>
           <div class="g-cards"><span>猫猫蹭蹭</span><span>装死艺术家</span><span>胖若两猫</span></div>
-          <p>每回合蹭 2 血、发呆回 5 血、上限拉到 120，慢慢耗到对面心态爆炸。</p>
+          <p>每回合蹭 2 血、发呆回 10~20 血、上限拉到 120，慢慢耗到对面心态爆炸。</p>
           <p class="g-foe">天敌：阴阳怪气（专门克回血）；气势爆发流的大数字也扛不住。</p>
         </div>
         <div class="guide-item">
@@ -466,19 +564,25 @@ const ARCH_CARDS = {
   xiaotou: ['dadao', 'bohe'],
 };
 const ARCH_NAMES = { baozhan: '气势爆发流', shanbi: '闪避游击流', jichou: '记仇挨打流', naicat: '奶猫苟活流', xiaotou: '气势小偷流' };
-const N = { ATK_BASE: 7, ATK_WULI: 10, QI_FACTOR: 0.4, HISS: 30, HISS_BOHE: 40, DODGE_QI: 30, GRUDGE: 4, MAX_QI: 100 };
-const CAT_SVG = `<svg viewBox="0 0 240 200" fill="none" stroke="#f2f2f2" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
-  <path d="M32 156 C 12 148, 10 122, 30 118"/>
-  <path d="M46 160 C 40 120, 66 90, 118 90 C 170 90, 196 120, 190 160 C 188 174, 160 180, 118 180 C 76 180, 48 174, 46 160 Z"/>
-  <path d="M70 104 L 58 60 L 102 84 Z" fill="#262626"/>
-  <path d="M166 104 L 178 60 L 134 84 Z" fill="#262626"/>
-  <path d="M84 122 L 102 128 L 84 134"/>
-  <path d="M152 122 L 134 128 L 152 134"/>
-  <path d="M100 150 Q 107 144 114 150 Q 121 144 128 150"/>
-  <path d="M90 179 Q 98 171 106 179"/>
-  <path d="M130 179 Q 138 171 146 179"/>
-  <path d="M36 188 L 200 188"/>
-</svg>`;
+const N = { ATK_BASE: 7, ATK_WULI: 10, QI_FACTOR: 0.4, HISS: 40, HISS_BOHE: 55, DODGE_QI: 70, DODGE_RATE: 30, GRUDGE: 4, MAX_QI: 100, DOZE: 10 };
+const CARD_SHORT = {
+  cengceng: '每回合 +2 血', pangruo: '血上限 +20', jiuming: '首次趴下 → 复活', weiba: '每回合气势 +5',
+  bohe: '哈气势 40 → 55', zhuangsi: '发呆回血 ×2', maoci: '受击反伤 30%', dadao: '哈气偷 15 气势',
+  yinyang: '对面回血减半', wuli: '攻击基础 +3', qiangpao: '立刻 +40 气势', jichou: '被打 → 攻击 +4',
+};
+// 四只猫猫立绘：normal 站姿 / arch 弓背 / atk 攻击 / dodge 闪避 / hurt 受击 / hiss 哈气
+// face: 立绘默认朝向（R=朝右 L=朝左）
+const CATS = {
+  1: { name: '奶黄猫', face: 'R', normal: 'assets/cat1.png', arch: 'assets/cat1_arch.png', atk: 'assets/cat1_atk.png', dodge: 'assets/cat1_dodge.png', hurt: 'assets/cat1_hurt.png', hiss: 'assets/cat1_hiss.png' },
+  2: { name: '炸毛猫', face: 'L', normal: 'assets/cat2.png', arch: 'assets/cat2_arch.png', atk: 'assets/cat2_atk.png', dodge: 'assets/cat2_dodge.png', hurt: 'assets/cat2_hurt.png', hiss: 'assets/cat2_hiss.png' },
+  3: { name: '奶牛猫', face: 'R', normal: 'assets/cat3.png', arch: 'assets/cat3_arch.png', atk: 'assets/cat3_atk.png', dodge: 'assets/cat3_dodge.png', hurt: 'assets/cat3_hurt.png', hiss: 'assets/cat3_hiss.png' },
+  4: { name: '三花猫', face: 'L', normal: 'assets/cat4.png', arch: 'assets/cat4_arch.png', atk: 'assets/cat4_atk.png', dodge: 'assets/cat4_dodge.png', hurt: 'assets/cat4_hurt.png', hiss: 'assets/cat4_hiss.png' },
+};
+const catImgMarkup = catId => {
+  const c = CATS[catId] || CATS[1];
+  return `<img class="cat-img" src="${c.normal}" data-normal="${c.normal}" data-parch="${c.arch}" data-patk="${c.atk}" data-pdodge="${c.dodge}" data-phurt="${c.hurt}" data-phiss="${c.hiss}" alt="猫">`;
+};
+const CAT_SVG = catImgMarkup(1);
 
 const $ = id => document.getElementById(id);
 const el = {
@@ -490,10 +594,11 @@ const el = {
   wrapL: $('wrapL'), wrapR: $('wrapR'),
   bubbleL: $('bubbleL'), bubbleR: $('bubbleR'),
   chipsL: $('chipsL'), chipsR: $('chipsR'),
-  stage: $('stage'), mstage: $('mstage'), dots: $('dots'),
+  stage: $('stage'), mstage: $('mstage'), dots: $('dots'), eventBar: $('eventBar'),
   overlay: $('overlay'), ovTitle: $('ovTitle'), ovSub: $('ovSub'),
   menuMsg: $('menuMsg'), btnCreate: $('btnCreate'), btnJoin: $('btnJoin'), roomCode: $('roomCode'),
   seatList: $('seatList'), btnStart: $('btnStart'),
+  catPick: $('catPick'), catRow: $('catRow'),
   respUI: $('respUI'), respTimer: $('respTimer'), btnDodgeYes: $('btnDodgeYes'), btnDodgeNo: $('btnDodgeNo'),
   pickUI: $('pickUI'), pickTimer: $('pickTimer'), pickCards: $('pickCards'), refreshBtn: $('refreshBtn'), pickMsg: $('pickMsg'),
   sndToggle: $('sndToggle'), restart: $('restart'),
@@ -580,12 +685,133 @@ function sayAt(e, text, ms = 1300) {
 function say(id, text) { sayAt(bubbleEl(id), text); }
 function animAt(e, cls, ms) {
   if (!e) return;
-  e.classList.remove('lungeL', 'lungeR', 'puff', 'hurt', 'happy', 'doze');
+  e.classList.remove('lungeL', 'lungeR', 'puff', 'hurt', 'happy', 'doze', 'dodgeMove', 'fall', 'pop', 'shake');
   void e.offsetWidth;
   e.classList.add(cls);
   if (ms) setTimeout(() => e.classList.remove(cls), ms);
 }
 function anim(id, cls, ms) { animAt(catEl(id), cls, ms); }
+// 清理特效残留（飘字/爪痕/气泡）
+function clearFx() {
+  document.querySelectorAll('.float-dmg, .slash, .fx-node').forEach(n => n.remove());
+  document.querySelectorAll('.bubble').forEach(b => b.classList.remove('show'));
+}
+// 爪痕特效（挥爪攻击）
+function slashAt(id) {
+  const e = catEl(id);
+  if (!e) return;
+  const host = el.mstage.style.display !== 'none' ? el.mstage : el.stage;
+  const base = host.getBoundingClientRect();
+  const r = e.getBoundingClientRect();
+  const d = document.createElement('div');
+  d.className = 'slash';
+  d.style.left = (r.left - base.left + r.width / 2 - 42 + (Math.random() * 16 - 8)) + 'px';
+  d.style.top = (r.top - base.top + 6 + (Math.random() * 14 - 7)) + 'px';
+  d.innerHTML = '<svg viewBox="0 0 84 84" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round">'
+    + '<g><path class="sl" d="M14 24 L 64 52"/><path class="sl" d="M20 46 L 66 68"/><path class="sl" d="M28 10 L 68 32"/></g></svg>';
+  host.appendChild(d);
+  setTimeout(() => d.remove(), 600);
+}
+// 粒子特效通用生成器（挂在猫身上）
+function fxAt(id, html, cls, ms, dx = 0, dy = 0) {
+  const e = catEl(id);
+  if (!e) return;
+  const host = el.mstage.style.display !== 'none' ? el.mstage : el.stage;
+  const base = host.getBoundingClientRect();
+  const r = e.getBoundingClientRect();
+  const d = document.createElement('div');
+  d.className = cls + ' fx-node';
+  d.innerHTML = html;
+  d.style.left = (r.left - base.left + r.width / 2 + dx) + 'px';
+  d.style.top = (r.top - base.top + dy) + 'px';
+  host.appendChild(d);
+  setTimeout(() => d.remove(), ms);
+}
+// 闪避：脚下扬尘
+function dustAt(id) { fxAt(id, '<i></i><i></i><i></i>', 'fx-dust', 750, -36, 26); }
+// 回血：绿色星光上浮
+function sparkleAt(id) {
+  for (let i = 0; i < 4; i++) {
+    setTimeout(() => {
+      const x = Math.random() * 56 - 28, y = Math.random() * 26 - 8;
+      const sz = 12 + (Math.random() * 9 | 0);
+      fxAt(id, '<b style="left:0;top:0;font-size:' + sz + 'px">✦</b>', 'fx-sparkle', 950, x, y - 4);
+    }, i * 130);
+  }
+}
+// 发呆：Zzz 冒泡
+function zzzAt(id) {
+  [['z', 0, 0, 13], ['z', 13, -13, 16], ['Z', 28, -25, 20]].forEach((z, i) => {
+    setTimeout(() => fxAt(id, '<b style="left:' + z[1] + 'px;top:' + z[2] + 'px;font-size:' + z[3] + 'px">' + z[0] + '</b>', 'fx-zzz', 1250, -8, -2), i * 280);
+  });
+}
+// 受击：头顶转星星
+function starsAt(id) {
+  fxAt(id, '<span>✷</span><span>✷</span><span>✷</span>', 'fx-stars', 850, -46, -10);
+}
+// 哈气：怒符号 + 音波
+function angryAt(id) {
+  fxAt(id, '<span>#</span><span>#</span>', 'fx-angry', 850, 24, -10);
+  fxAt(id, '<svg viewBox="0 0 56 44" fill="none"><path d="M8 10 Q 20 22 8 34"/><path d="M20 6 Q 36 22 20 38"/><path d="M32 2 Q 52 22 32 42"/></svg>', 'fx-wave', 900, -62, 8);
+}
+// 姿势切换：normal/arch/atk/dodge/hurt/hiss
+function setPose(id, pose) {
+  const e = catEl(id); if (!e) return;
+  const img = e.querySelector('img.cat-img'); if (!img) return;
+  const src = pose === 'normal' ? (img.dataset.normal || img.getAttribute('src')) : img.dataset['p' + pose];
+  if (src) img.src = src;
+}
+// 短暂切姿势后弹回站姿
+function flashPose(id, pose, ms) {
+  setPose(id, pose);
+  setTimeout(() => setPose(id, 'normal'), ms);
+}
+// 把某只猫的整套姿势图装到 img 上（含朝向镜像）
+function applyCat(img, catId) {
+  const c = CATS[catId] || CATS[1];
+  img.src = c.normal; img.dataset.normal = c.normal;
+  img.dataset.parch = c.arch; img.dataset.patk = c.atk; img.dataset.pdodge = c.dodge;
+  img.dataset.phurt = c.hurt; img.dataset.phiss = c.hiss;
+  const box = img.closest('.flipbox');
+  if (box) box.classList.toggle('flip', c.face !== (img.dataset.facewant || 'R'));
+}
+// 经典模式：左猫=玩家1的猫，右猫=玩家2的猫
+function setupClassicCats(state) {
+  const imgL = $('imgL'), imgR = $('imgR');
+  if (!imgL || !imgR || !state || !state.players) return;
+  applyCat(imgL, state.players[0] ? state.players[0].cat : 1);
+  applyCat(imgR, state.players[1] ? state.players[1].cat : 2);
+}
+// 开局见面演出：弓背炸毛 → 逼近对峙 → 弹回站姿
+function playIntro() {
+  const ids = gameKind === 'multi'
+    ? [...el.mstage.children].map(c => c.dataset.id)
+    : ['M1', 'M2'];
+  ids.forEach((id, i) => {
+    setPose(id, 'arch');
+    animAt(catEl(id), 'shake', 1450);
+    sayAt(bubbleEl(id), i % 2 ? '嘶——！' : '哈——！');
+  });
+  if (gameKind !== 'multi') {
+    setTimeout(() => {
+      el.wrapL.style.transform = 'translateX(46px)';
+      el.wrapR.style.transform = 'translateX(-46px)';
+    }, 420);
+  }
+  setTimeout(() => {
+    if (gameKind !== 'multi') { el.wrapL.style.transform = ''; el.wrapR.style.transform = ''; }
+    ids.forEach(id => { setPose(id, 'normal'); animAt(catEl(id), 'pop', 500); });
+    setTimeout(() => document.querySelectorAll('.bubble').forEach(b => b.classList.remove('show')), 800);
+  }, 1450);
+}
+// 随机事件横幅
+function setEventBar(st) {
+  const bar = el.eventBar;
+  if (!st || !st.event || !st.eventInfo || gameKind === 'lobby') { bar.style.display = 'none'; return; }
+  bar.style.display = 'block';
+  bar.className = st.eventInfo.kind === '增益' ? 'gain' : st.eventInfo.kind === '减益' ? 'loss' : '';
+  bar.textContent = '🎲 ' + st.eventInfo.name + '：' + st.eventInfo.desc + '（还剩 ' + Math.max(1, st.eventInfo.left) + ' 轮）';
+}
 function floatAt(e, text, cls = '') {
   if (!e) return;
   const d = document.createElement('div');
@@ -615,6 +841,7 @@ function renderChips(box, ids) {
 function applyState(st) {
   lastState = st;
   phase = st.phase;
+  setEventBar(st);
   if (st.kind === 'classic') applyClassic(st);
   else if (st.kind === 'multi') applyMulti(st);
 }
@@ -668,7 +895,7 @@ function applyMulti(st) {
 
 function buildMultiStage(st) {
   el.mstage.innerHTML = '';
-  st.players.forEach(p => {
+  st.players.forEach((p) => {
     const d = document.createElement('div');
     d.className = 'mcat';
     d.id = 'mc_' + p.id;
@@ -677,7 +904,7 @@ function buildMultiStage(st) {
       <div class="m-head"><span class="m-name">${p.name}${p.id === myId ? '（你）' : ''}</span><span class="m-role" id="mrole_${p.id}"></span></div>
       <div class="m-hpwrap"><div class="m-hpbar"><div class="m-hp" id="mhp_${p.id}"></div></div><span class="m-hpnum" id="mhpnum_${p.id}"></span></div>
       <div class="bubble" id="mb_${p.id}"></div>
-      ${CAT_SVG}
+      <div class="flipbox">${catImgMarkup(p.cat)}</div>
       <div class="card-chips" id="mchips_${p.id}"></div>
       <div class="qibar-box"><div class="qi-label"><span>气势</span><span id="mqi_${p.id}">0</span></div>
       <div class="qibar"><div class="qi-fill" id="mqif_${p.id}"></div></div></div>`;
@@ -686,28 +913,33 @@ function buildMultiStage(st) {
   });
 }
 
-// 数值预览
+// 数值预览（含随机事件修正）
 function updatePreviews(st) {
   const me = st.players.find(p => p.id === myId);
   if (!me) return;
-  const atkBase = me.cards.includes('wuli') ? N.ATK_WULI : N.ATK_BASE;
-  const atkDmg = Math.round(atkBase + me.qi * N.QI_FACTOR + me.grudge * N.GRUDGE);
-  const hissGain = Math.min(me.cards.includes('bohe') ? N.HISS_BOHE : N.HISS, N.MAX_QI - me.qi);
-  if (gameKind === 'classic') {
-    el.btnAtk.textContent = '攻击！(' + atkDmg + ')';
-    el.btnHiss.textContent = '哈气(+' + hissGain + ')';
-    el.btnDodge.textContent = me.qi > N.DODGE_QI ? '闪避(必闪)' : '闪避(70%)';
-  } else {
-    el.btnAtk.textContent = targeting ? '点目标…' : '攻击！(' + atkDmg + ')';
-    el.btnHiss.textContent = '哈气(+' + hissGain + ')';
-    el.btnDodge.textContent = '发呆';
-  }
+  const ev = st.event || null;
+  const base = me.cards.includes('wuli') ? N.ATK_WULI : N.ATK_BASE;
+  let dmg = base + (ev === 'zhongli' ? 0 : me.qi * N.QI_FACTOR) + me.grudge * N.GRUDGE;
+  if (ev === 'dafengtian') dmg *= 1.5;
+  if (ev === 'nifeng') dmg *= 0.7;
+  const atkDmg = Math.max(1, Math.round(dmg));
+  let hg = me.cards.includes('bohe') ? N.HISS_BOHE : N.HISS;
+  if (ev === 'jifeng') hg = Math.round(hg * 1.5);
+  if (ev === 'hongdeng') hg = Math.floor(hg / 2);
+  const hissGain = Math.max(0, Math.min(hg, N.MAX_QI - me.qi));
+  let dh = me.cards.includes('zhuangsi') ? 20 : N.DOZE;
+  if (ev === 'duokuai') dh += 8;
+  if (ev === 'huixiang') dh *= 2;
+  if (st.players.some(p => p.id !== myId && p.alive && p.cards.includes('yinyang'))) dh = Math.ceil(dh / 2);
+  const dozeHeal = Math.min(dh, me.hpMax - me.hp);
+
+  el.btnAtk.textContent = (gameKind === 'multi' && targeting) ? '点目标…' : '攻击！(' + atkDmg + ')';
+  el.btnHiss.textContent = '哈气(+' + hissGain + ')';
+  el.btnDodge.textContent = '发呆(+' + dozeHeal + ')';
 }
 
 function refreshButtons() {
-  let on = false;
-  if (gameKind === 'classic') on = phase === 'choosing' && !iHavePickedAction;
-  else if (gameKind === 'multi') on = phase === 'choosing' && lastState && lastState.activeId === myId && !targeting;
+  const on = phase === 'choosing' && lastState && lastState.activeId === myId;
   [el.btnAtk, el.btnHiss, el.btnDodge].forEach(b => b.disabled = !on);
 }
 
@@ -730,29 +962,28 @@ function onCatClick(id) {
 
 // ================= 出招 =================
 async function doAction(action, target) {
-  if (gameKind === 'multi' && action === 'atk' && !target) {
-    if (phase !== 'choosing' || !lastState || lastState.activeId !== myId) return;
-    targeting = !targeting;
-    markTargets();
-    updatePreviews(lastState);
-    refreshButtons();
-    setTip(targeting ? '点选要攻击的猫（再点「攻击」取消）' : '已取消目标选择');
-    return;
+  if (phase !== 'choosing' || !lastState || lastState.activeId !== myId) return;
+  if (action === 'atk' && !target) {
+    if (gameKind === 'multi') {
+      targeting = !targeting;
+      markTargets();
+      updatePreviews(lastState);
+      refreshButtons();
+      setTip(targeting ? '点选要攻击的猫（再点「攻击」取消）' : '已取消目标选择');
+      return;
+    }
+    target = myId === 'M1' ? 'M2' : 'M1';   // 经典模式对手唯一
   }
-  if (gameKind === 'classic' && phase !== 'choosing') return;
-  if (gameKind === 'classic' && iHavePickedAction) return;
-  if (gameKind === 'multi' && (phase !== 'choosing' || !lastState || lastState.activeId !== myId)) return;
-  iHavePickedAction = true;
   targeting = false;
   refreshButtons();
   markTargets();
   setTip('已出招');
   try { await api('/api/action', { room: roomCode, player: myId, action, target }); }
-  catch (e) { iHavePickedAction = false; refreshButtons(); setStatus('没发出去，网络抖了一下'); }
+  catch (e) { setTip('没发出去，网络抖了一下'); refreshButtons(); }
 }
 el.btnAtk.addEventListener('click', () => doAction('atk'));
 el.btnHiss.addEventListener('click', () => doAction('hiss'));
-el.btnDodge.addEventListener('click', () => doAction(gameKind === 'multi' ? 'doze' : 'dodge'));
+el.btnDodge.addEventListener('click', () => doAction('doze'));
 
 // ================= 联网 =================
 async function api(path, body) {
@@ -798,7 +1029,12 @@ function renderLobby(st) {
   }
   el.seatList.style.display = 'block';
   el.seatList.innerHTML = '<div class="stitle">房间 ' + roomCode + '（' + st.players.length + '/4 只猫）</div>'
-    + st.players.map(p => p.name + (p.id === st.hostId ? '（房主）' : '') + (p.offline ? ' ·掉线' : '')).join('<br>');
+    + st.players.map(p => p.name + ' · ' + (CATS[p.cat] ? CATS[p.cat].name : '狸猫')
+      + (p.id === st.hostId ? '（房主）' : '') + (p.offline ? ' ·掉线' : '')).join('<br>');
+  el.catPick.style.display = 'block';
+  const me = st.players.find(p => p.id === myId);
+  if (me && me.cat) { myCat = me.cat; localStorage.setItem('wuyiba_cat', String(myCat)); }
+  renderCatPick();
   const isHost = myId === st.hostId;
   el.btnStart.style.display = isHost ? '' : 'none';
   el.btnStart.disabled = st.players.length < 2;
@@ -806,6 +1042,7 @@ function renderLobby(st) {
     : st.players.length === 2 ? '开战（2人 · 经典）'
     : st.players.length === 3 ? '开战（3人 · 大乱斗）'
     : '开战（4人 · 身份局）';
+  el.menuMsg.style.display = '';
   el.menuMsg.textContent = isHost ? '把房间码发给好友，凑齐人手就开战' : '等待房主开战……';
   refreshButtons();
   setTip('');
@@ -813,7 +1050,7 @@ function renderLobby(st) {
 
 el.btnCreate.addEventListener('click', async () => {
   try {
-    const r = await api('/api/create', { arch: myArchetype });
+    const r = await api('/api/create', { arch: myArchetype, cat: myCat });
     if (!r.ok) { el.menuMsg.textContent = '创建失败，重试一下'; return; }
     roomCode = r.room; myId = r.player;
     connectStream(roomCode, myId);
@@ -826,7 +1063,7 @@ el.btnJoin.addEventListener('click', async () => {
   const code = el.roomCode.value.trim();
   if (!code) { el.menuMsg.textContent = '先输入房间码'; return; }
   try {
-    const r = await api('/api/join', { room: code, arch: myArchetype });
+    const r = await api('/api/join', { room: code, arch: myArchetype, cat: myCat });
     if (!r.ok) { el.menuMsg.textContent = r.err; return; }
     roomCode = r.room; myId = r.player;
     connectStream(roomCode, myId);
@@ -842,6 +1079,31 @@ el.btnStart.addEventListener('click', async () => {
     if (!r.ok) el.menuMsg.textContent = r.err || '开战失败';
   } catch (e) { el.menuMsg.textContent = '网络抖了一下'; }
 });
+
+// ================= 选猫 =================
+let myCat = parseInt(localStorage.getItem('wuyiba_cat'), 10) || 0;
+function renderCatPick() {
+  if (!el.catRow) return;
+  el.catRow.innerHTML = '';
+  [1, 2, 3, 4].forEach(i => {
+    const c = CATS[i];
+    const d = document.createElement('div');
+    d.className = 'cat-pick' + (myCat === i ? ' sel' : '');
+    d.innerHTML = `<img src="${c.normal}" alt="${c.name}"><div class="cp-name">${c.name}</div>`;
+    d.onclick = () => {
+      myCat = i;
+      localStorage.setItem('wuyiba_cat', String(i));
+      renderCatPick();
+      sndCard();
+      if (roomCode && myId && gameKind === 'lobby') {
+        api('/api/set_cat', { room: roomCode, player: myId, cat: i }).catch(() => {});
+      }
+    };
+    el.catRow.appendChild(d);
+  });
+}
+renderCatPick();
+el.catPick.style.display = 'block';  // 开始页就能先挑猫
 
 // ================= 流派图鉴 =================
 let myArchetype = localStorage.getItem('wuyiba_archetype') || '';
@@ -872,6 +1134,7 @@ el.guideBack.addEventListener('click', () => {
   el.btnGuide.style.display = '';
   el.menuMsg.style.display = '';
   if (gameKind === 'lobby' && roomCode) el.seatList.style.display = 'block';
+  if (el.catPick) el.catPick.style.display = 'block';
   if (gameKind === 'lobby' && myId === (lastState && lastState.hostId)) el.btnStart.style.display = '';
 });
 el.guideList.addEventListener('click', e => {
@@ -913,9 +1176,11 @@ function handleMsg(m) {
         el.mstage.style.display = 'none';
         el.mstage.innerHTML = '';
         el.hpbar.style.display = '';
+        setupClassicCats(m.state);
       }
       applyState(m.state);
       setStatus('开战！');
+      playIntro();
       break;
     case 'your_role':
       myRole = m.role;
@@ -944,53 +1209,48 @@ function handleMsg(m) {
         el.pickMsg.textContent = nameOfId(m.side) + '已选牌……';
       }
       break;
-    case 'round': {
-      el.overlay.classList.remove('show');
-      hidePickUI();
-      phase = 'choosing';
-      iHavePickedCard = false;
-      lastPickedCard = null;
-      applyState(m.state);
-      setStatus('第 ' + m.round + ' 回合 · 出招！');
-      setTip(iHavePickedAction ? '已出招，等对面……' : '偷偷选一个，对面看不到');
-      (m.regen || []).forEach(r => {
-        if (r.gain) floatAt(catEl(r.side), '+' + r.gain, 'heal');
-      });
-      if ((m.regen || []).length) sndHeal();
-      break;
-    }
     case 'turn': {
       el.overlay.classList.remove('show');
       el.respUI.style.display = 'none';
       hidePickUI();
+      clearFx();
       phase = 'choosing';
       targeting = false;
       applyState(m.state);
       setStatus('第 ' + m.state.round + ' 轮 · 轮到 ' + nameOfId(m.activeId) + ' 出招');
-      setTip(m.activeId === myId ? '轮到你了：攻击要选目标，或哈气/发呆' : '');
-      (m.events || []).forEach(ev => { if (ev.type === 'heal') floatAt(catEl(ev.side), '+' + ev.gain, 'heal'); });
-      if ((m.events || []).length) sndHeal();
+      setTip(m.activeId === myId ? '轮到你了：攻击 / 哈气 / 发呆' : '');
+      let dotHappened = false;
+      (m.events || []).forEach(ev => {
+        if (ev.type === 'heal') { floatAt(catEl(ev.side), '+' + ev.gain, 'heal'); dotHappened = true; }
+        else if (ev.type === 'dot') { floatAt(catEl(ev.side), '-' + ev.dmg, ''); dotHappened = true; }
+        else if (ev.type === 'jixun') { floatAt(catEl(ev.side), '特训 +' + ev.gain + ' 气势', 'qi'); dotHappened = true; }
+      });
+      if (dotHappened) sndHeal();
+      break;
+    }
+    case 'event': {
+      applyState(m.state);
+      setStatus('随机事件来了：「' + m.event.name + '」—— ' + m.event.desc);
+      (m.events || []).forEach(ev => {
+        if (ev.type === 'heal') floatAt(catEl(ev.side), '+' + ev.gain, 'heal');
+        else if (ev.type === 'xianyu') floatAt(catEl(ev.side), '咸鱼翻身 +' + ev.gain + ' 气势', 'qi');
+      });
+      if ((m.events || []).some(ev => ev.type === 'heal')) sndHeal();
+      if ((m.events || []).some(ev => ev.type === 'xianyu')) sndHeal();
+      sndCard();
       break;
     }
     case 'respond': {
       phase = 'responding';
+      clearFx();
       applyState(m.state);
       if (m.target === myId) showRespondUI(m);
       else setStatus(nameOfId(m.attacker) + ' 向 ' + nameOfId(m.target) + ' 扑了过去……');
       break;
     }
-    case 'picked':
-      applyState(m.state);
-      if (m.side !== myId && phase === 'choosing') {
-        setStatus(iHavePickedAction ? '双方都出招了……' : '对面已出招，就等你了');
-      } else if (iHavePickedAction) {
-        setTip('已出招，等对面……');
-      }
-      break;
     case 'settle':
       el.respUI.style.display = 'none';
-      if (gameKind === 'classic') playSettleClassic(m);
-      else playSettleMulti(m);
+      playSettle(m);
       break;
     case 'over':
       gameOver(m);
@@ -1002,17 +1262,24 @@ function handleMsg(m) {
 }
 
 // ================= 选牌 UI =================
-function showPickUI(round, time) {
-  el.overlay.classList.add('show');
-  el.ovTitle.textContent = '第 ' + round + ' 轮 · 选一张技能牌';
-  el.ovSub.style.display = 'none';
+function hideLobbyBits() {
+  el.menuMsg.style.display = 'none';
+  el.menuMsg.textContent = '';
+  el.seatList.style.display = 'none';
+  if (el.catPick) el.catPick.style.display = 'none';
   el.btnCreate.style.display = 'none';
   el.btnJoin.parentElement.style.display = 'none';
-  el.seatList.style.display = 'none';
   el.btnStart.style.display = 'none';
   el.btnGuide.style.display = 'none';
-  el.respUI.style.display = 'none';
+  el.guideUI.style.display = 'none';
   const oc = $('ovCode'); if (oc) oc.style.display = 'none';
+}
+function showPickUI(round, time) {
+  el.overlay.classList.add('show');
+  hideLobbyBits();
+  el.ovTitle.textContent = '第 ' + round + ' 轮 · 选一张技能牌';
+  el.ovSub.style.display = 'none';
+  el.respUI.style.display = 'none';
   el.pickUI.style.display = 'flex';
   el.pickTimer.textContent = time + 's';
   el.pickMsg.textContent = '各选各的' + (myArchetype ? ' · 你的流派：' + ARCH_NAMES[myArchetype] + '，相符卡牌已高亮' : '');
@@ -1030,7 +1297,7 @@ function renderOffer() {
     d.className = 'pick-card t-' + (c.type === '干扰向' ? 'harass' : 'fun');
     if (archCards.includes(c.id)) d.classList.add('arch-match');
     d.dataset.id = c.id;
-    d.innerHTML = '<div class="pc-type">' + c.type + '</div><div class="pc-name">' + c.name + '</div><div class="pc-desc">' + c.desc + '</div>';
+    d.innerHTML = '<div class="pc-type">' + c.type + '</div><div class="pc-name">' + c.name + '</div><div class="pc-desc">' + (c.short || CARD_SHORT[c.id] || c.desc) + '</div>';
     d.onclick = () => pickCard(c.id, d);
     el.pickCards.appendChild(d);
   });
@@ -1067,13 +1334,19 @@ el.refreshBtn.addEventListener('click', async () => {
 function showRespondUI(m) {
   const A = plOf(m.attacker);
   const T = plOf(myId);
-  const guaranteed = T && T.qi > N.DODGE_QI;
+  const ev = lastState && lastState.event;
+  const rateTxt = ev === 'nongwu' ? '15%（浓雾：必闪失效）'
+    : ev === 'nengliang' ? '55%'
+    : ev === 'liuxing' ? '0%（流星猫雨：无法闪避！）'
+    : '30%';
+  const guaranteed = T && T.qi > N.DODGE_QI && ev !== 'nongwu' && ev !== 'liuxing';
   el.overlay.classList.add('show');
+  hideLobbyBits();
   el.pickUI.style.display = 'none';
   el.ovTitle.textContent = '「' + nameOfId(m.attacker) + '」向你扑来！';
   el.ovSub.style.display = '';
   el.ovSub.innerHTML = '预计伤害约 <b style="color:#ff5a4e">' + m.dmg + '</b> 点'
-    + (guaranteed ? '<br>你气势高昂：闪避必定成功！' : '<br>闪避成功率 70%（气势 > 30 必闪）');
+    + (guaranteed ? '<br>你气势高昂：闪避必定成功！' : '<br>闪避成功率 ' + rateTxt + '（气势 > 70 必闪）');
   el.respUI.style.display = 'flex';
   el.respTimer.textContent = m.time + 's';
 }
@@ -1086,128 +1359,92 @@ async function sendRespond(dodge) {
   catch (e) { setStatus('响应没发出去……'); }
 }
 
-// ================= 结算演出 =================
-function playSettleClassic(m) {
+// ================= 结算演出（经典/多人共用） =================
+function playSettle(m) {
   phase = 'settling';
   applyState(m.state);
   setTip('');
   const parts = [];
   if (m.prefix) parts.push(m.prefix);
-  const otherOf = id => id === 'M1' ? 'M2' : 'M1';
 
   (m.events || []).forEach(ev => {
     const who = nameOfId(ev.side);
-    const opp = otherOf(ev.side);
+    const isClassic = gameKind === 'classic';
     if (ev.type === 'hiss') {
-      anim(ev.side, 'puff', 900);
-      say(ev.side, pickLine(HISS_LINES));
+      setPose(ev.side, 'hiss');
+      animAt(catEl(ev.side), 'puff', 900);
+      angryAt(ev.side);
+      sayAt(bubbleEl(ev.side), pickLine(HISS_LINES));
+      setTimeout(() => { setPose(ev.side, 'normal'); animAt(catEl(ev.side), 'pop', 400); }, 950);
       setTimeout(() => floatAt(catEl(ev.side), '气势 +' + ev.gain, 'qi'), 150);
       sndHiss();
       let t = who + '哈气，气势涨到 ' + ev.qi;
-      if (ev.steal) t += '，还顺走对面 ' + ev.steal + ' 气势';
+      if (ev.steal) t += isClassic ? '，还顺走对面 ' + ev.steal + ' 气势' : '，偷走 ' + nameOfId(ev.stealFrom) + ' ' + ev.steal + ' 气势';
       parts.push(t);
     } else if (ev.type === 'dodge') {
       if (ev.success) {
-        anim(ev.side, 'puff', 700);
-        say(ev.side, pickLine(DODGE_LINES));
+        animAt(catEl(ev.side), 'dodgeMove', 700);
+        dustAt(ev.side);
+        flashPose(ev.side, 'dodge', 750);
+        sayAt(bubbleEl(ev.side), pickLine(DODGE_LINES));
         parts.push(who + '闪避成功' + (ev.guaranteed ? '（气势高昂，必定闪避）' : '！'));
       } else {
         parts.push(who + '闪避失败了……');
       }
     } else if (ev.type === 'atk') {
-      anim(ev.side, ev.side === 'M1' ? 'lungeL' : 'lungeR', 600);
-      say(ev.side, pickLine(ATK_LINES));
+      const atkAnim = isClassic ? (ev.side === 'M1' ? 'lungeL' : 'lungeR') : 'puff';
+      animAt(catEl(ev.side), atkAnim, 600);
+      flashPose(ev.side, 'atk', 700);
+      sayAt(bubbleEl(ev.side), pickLine(ATK_LINES));
+      const tgt = isClassic ? (ev.side === 'M1' ? 'M2' : 'M1') : ev.target;
       if (ev.dodged) {
-        setTimeout(() => { anim(opp, 'happy', 700); }, 240);
-        parts.push(who + '攻击，被' + nameOfId(opp) + '闪避了！');
+        setTimeout(() => { animAt(catEl(tgt), 'dodgeMove', 700); dustAt(tgt); flashPose(tgt, 'dodge', 750); }, 200);
+        parts.push(who + '攻击，被' + nameOfId(tgt) + '闪避了！');
       } else {
         setTimeout(() => {
-          anim(opp, 'hurt', 550);
-          floatAt(catEl(opp), '-' + ev.dmg);
+          slashAt(tgt);
+          animAt(catEl(tgt), 'hurt', 550);
+          flashPose(tgt, 'hurt', 800);
+          starsAt(tgt);
+          floatAt(catEl(tgt), '-' + ev.dmg);
           if (ev.reflect) floatAt(catEl(ev.side), '-' + ev.reflect + ' 反弹', 'qi');
           sndAtk(); sndHurt();
-        }, 240);
-        let t = who + '攻击，' + nameOfId(opp) + '挨了 ' + ev.dmg + ' 点';
+        }, 220);
+        let t = who + '攻击，' + nameOfId(tgt) + '挨了 ' + ev.dmg + ' 点';
         if (ev.grudge) t += '（含记仇 +' + ev.grudge + '）';
         if (ev.reflect) t += '，被毛刺反扎 ' + ev.reflect + ' 点';
         parts.push(t);
       }
     } else if (ev.type === 'heal') {
-      setTimeout(() => floatAt(catEl(ev.side), '+' + ev.gain, 'heal'), 150);
-      sndHeal();
-    } else if (ev.type === 'doze') {
-      anim(ev.side, 'doze', 1200);
-      parts.push(who + '在发呆……');
-    } else if (ev.type === 'charge') {
-      setTimeout(() => floatAt(catEl(ev.side), '尾巴充电 +' + ev.gain, 'qi'), 400);
-    } else if (ev.type === 'revive') {
-      parts.push(nameOfId(ev.side) + '发动九条命，原地复活！');
-      say(ev.side, '喵呜——还有九条命！');
-      anim(ev.side, 'happy', 800);
-    } else if (ev.type === 'death') {
-      parts.push(nameOfId(ev.side) + '被吵趴下了！');
-    }
-  });
-
-  setStatus(parts.join('，'));
-}
-
-function playSettleMulti(m) {
-  phase = 'settling';
-  applyState(m.state);
-  setTip('');
-  const parts = [];
-
-  (m.events || []).forEach(ev => {
-    if (ev.type === 'hiss') {
-      animAt(catEl(ev.side), 'puff', 900);
-      sayAt(bubbleEl(ev.side), pickLine(HISS_LINES));
-      setTimeout(() => floatAt(catEl(ev.side), '气势 +' + ev.gain, 'qi'), 150);
-      sndHiss();
-      let t = nameOfId(ev.side) + '哈气，气势涨到 ' + ev.qi;
-      if (ev.steal) t += '，偷走 ' + nameOfId(ev.stealFrom) + ' ' + ev.steal + ' 气势';
-      parts.push(t);
-    } else if (ev.type === 'dodge') {
-      if (ev.success) {
-        animAt(catEl(ev.side), 'puff', 700);
-        sayAt(bubbleEl(ev.side), pickLine(DODGE_LINES));
-        parts.push(nameOfId(ev.side) + '闪避成功' + (ev.guaranteed ? '（气势高昂，必定闪避）' : '！'));
-      } else {
-        parts.push(nameOfId(ev.side) + '闪避失败了……');
-      }
-    } else if (ev.type === 'atk') {
-      if (ev.dodged) {
-        animAt(catEl(ev.side), 'puff', 700);
-        setTimeout(() => animAt(catEl(ev.target), 'happy', 700), 240);
-        parts.push(nameOfId(ev.side) + '攻击，被' + nameOfId(ev.target) + '闪避了！');
-      } else {
-        animAt(catEl(ev.side), 'puff', 700);
-        setTimeout(() => {
-          animAt(catEl(ev.target), 'hurt', 550);
-          floatAt(catEl(ev.target), '-' + ev.dmg);
-          if (ev.reflect) floatAt(catEl(ev.side), '-' + ev.reflect + ' 反弹', 'qi');
-          sndAtk(); sndHurt();
-        }, 240);
-        let t = nameOfId(ev.side) + '攻击，' + nameOfId(ev.target) + '挨了 ' + ev.dmg + ' 点';
-        if (ev.grudge) t += '（含记仇 +' + ev.grudge + '）';
-        if (ev.reflect) t += '，被毛刺反扎 ' + ev.reflect + ' 点';
-        parts.push(t);
-      }
-    } else if (ev.type === 'heal') {
-      setTimeout(() => floatAt(catEl(ev.side), '+' + ev.gain, 'heal'), 150);
+      sparkleAt(ev.side);
+      setTimeout(() => floatAt(catEl(ev.side), '+' + ev.gain + (ev.event ? ' ' + ev.event : ''), 'heal'), 150);
       sndHeal();
     } else if (ev.type === 'doze') {
       animAt(catEl(ev.side), 'doze', 1200);
-      parts.push(nameOfId(ev.side) + '在发呆……');
+      zzzAt(ev.side);
+      parts.push(who + '在发呆……');
     } else if (ev.type === 'charge') {
       setTimeout(() => floatAt(catEl(ev.side), '尾巴充电 +' + ev.gain, 'qi'), 400);
+    } else if (ev.type === 'manyue') {
+      setTimeout(() => floatAt(catEl(ev.side), '满月 +' + ev.gain + ' 气势', 'qi'), 450);
+    } else if (ev.type === 'fuzao') {
+      setTimeout(() => floatAt(catEl(ev.side), '气势 -' + ev.loss, 'qi'), 400);
+    } else if (ev.type === 'burn') {
+      setTimeout(() => {
+        floatAt(catEl(ev.side), '-' + ev.dmg + ' 烫', '');
+        animAt(catEl(ev.side), 'hurt', 550);
+        starsAt(ev.side);
+        sndHurt();
+      }, 450);
     } else if (ev.type === 'revive') {
       parts.push(nameOfId(ev.side) + '发动九条命，原地复活！');
       sayAt(bubbleEl(ev.side), '喵呜——还有九条命！');
-      animAt(catEl(ev.side), 'happy', 800);
+      animAt(catEl(ev.side), 'pop', 650);
+      sparkleAt(ev.side);
     } else if (ev.type === 'death') {
       parts.push(nameOfId(ev.side) + '被吵趴下了！');
-      animAt(catEl(ev.side), 'hurt', 800);
+      animAt(catEl(ev.side), 'fall', 900);
+      starsAt(ev.side);
     }
   });
 
@@ -1228,6 +1465,7 @@ function showEnd(title, sub, btns) {
   el.seatList.style.display = 'none';
   el.btnStart.style.display = 'none';
   el.btnGuide.style.display = 'none';
+  if (el.catPick) el.catPick.style.display = 'none';
   const oc = $('ovCode'); if (oc) oc.style.display = 'none';
   el.menuMsg.textContent = '';
   let row = $('endBtnRow');
@@ -1250,6 +1488,7 @@ function showEnd(title, sub, btns) {
 function gameOver(m) {
   phase = 'over';
   targeting = false;
+  clearFx();
   applyState(m.state);
   refreshButtons();
   setTip('');
@@ -1264,7 +1503,7 @@ function gameOver(m) {
     if (iWin === null) { title = '平局！'; sub = '谁也没吵赢谁，两只猫都趴了。'; setStatus('谁也没服成'); sndEnd(false); }
     else if (iWin) { title = '你赢了！'; sub = '对面被吵得趴下了，仅剩的体面也没了。'; setStatus('对面吵输了！'); sndEnd(true); }
     else { title = '你吵输了……'; sub = '下次记得多哈几口气再出手。'; setStatus('我方吵输了……'); sndEnd(false); }
-    sub += '<br><br>共吵了 ' + st.round + ' 个回合';
+    sub += '<br><br>共吵了 ' + st.round + ' 轮';
   } else if (st.mode === 4) {
     const iAmRebel = myRole === 'rebel';
     const rebelsWin = m.winner === 'rebel';
